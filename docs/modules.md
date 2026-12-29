@@ -45,3 +45,12 @@ and depends only on modules listed above it.
 - **Depends on:** 2, 4.
 - **Main files:** `src/slotwarden/soltree.py`, `src/slotwarden/storage/`
 - **Status:** done
+
+## 6. OpenZeppelin upgrades-core adapter
+
+- **Purpose:** second opinion on storage compatibility and unsafe code. The old version is always
+  passed as the reference, because the tool skips the storage comparison without one.
+- **Depends on:** 2, 3, 4.
+- **Main files:** `src/slotwarden/adapters/openzeppelin.py`,
+  `src/slotwarden/adapters/openzeppelin_validate.js`, `src/slotwarden/adapters/common.py`
+- **Status:** done

@@ -9,8 +9,11 @@ from pathlib import Path
 
 import pytest
 
+from slotwarden.config import Limits
 from slotwarden.errors import SandboxError
-from slotwarden.foundry import CompilationUnit
+from slotwarden.foundry import CompilationUnit, build_project
+from slotwarden.loader import SourceVersion, Workspace
+from slotwarden.sandbox import DockerRunner
 from slotwarden.sandbox.image import default_image, require_image
 
 
@@ -75,6 +78,24 @@ def compile_sources(root: Path, sources: dict[str, str]) -> CompilationUnit:
     errors = [e["formattedMessage"] for e in output.get("errors", []) if e["severity"] == "error"]
     assert not errors, "\n".join(errors)
     return CompilationUnit("local", output["contracts"], output["sources"])
+
+
+HEADER = "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n"
+
+
+def build_workspace(root: Path, old: str, new: str) -> tuple[Workspace, DockerRunner]:
+    """Compile two one-file projects in the sandbox."""
+    root = root.resolve()
+    runner = DockerRunner(root, Limits(memory_mb=2048), default_image())
+    versions = []
+    for name, source in (("old", old), ("new", new)):
+        folder = root / name
+        (folder / "src").mkdir(parents=True)
+        (folder / "foundry.toml").write_text("")
+        (folder / "src/V.sol").write_text(HEADER + source)
+        build_project(runner, folder)
+        versions.append(SourceVersion(name, "0" * 40, folder))
+    return Workspace(root, *versions), runner
 
 
 class GitRepo:
