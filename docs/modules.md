@@ -62,3 +62,12 @@ and depends only on modules listed above it.
 - **Depends on:** 2, 3, 4, 6 (shared adapter code).
 - **Main files:** `src/slotwarden/adapters/slither.py`
 - **Status:** done
+
+## 8. Initializer and upgrade-pattern checks
+
+- **Purpose:** find constructors and initial values that a proxy never sees, missing or unreachable
+  initializers, reused reinitializer versions, unlocked implementations, `selfdestruct`, unsafe
+  `delegatecall`, and lost or unprotected UUPS upgrade functions.
+- **Depends on:** 2, 5 (AST index).
+- **Main files:** `src/slotwarden/checks/`
+- **Status:** done
