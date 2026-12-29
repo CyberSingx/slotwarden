@@ -6,6 +6,26 @@ from pathlib import Path
 
 import pytest
 
+from slotwarden.errors import SandboxError
+from slotwarden.sandbox.image import default_image, require_image
+
+
+def _docker_problem() -> str:
+    try:
+        require_image(default_image())
+    except SandboxError as exc:
+        return str(exc)
+    return ""
+
+
+_problem = _docker_problem()
+
+
+def needs_docker(test):
+    """Skip visibly without docker. CI sets SLOTWARDEN_REQUIRE_DOCKER so that it fails instead."""
+    skip = bool(_problem) and not os.environ.get("SLOTWARDEN_REQUIRE_DOCKER")
+    return pytest.mark.docker(pytest.mark.skipif(skip, reason=_problem)(test))
+
 
 class GitRepo:
     """Small helper around a throwaway repository."""

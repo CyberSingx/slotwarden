@@ -25,6 +25,10 @@ packages = ["src/slotwarden"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+markers = [
+    "docker: needs a running docker daemon and the sandbox image",
+    "solc: needs a local solc 0.8.28 or newer",
+]
 
 [tool.ruff]
 line-length = 100

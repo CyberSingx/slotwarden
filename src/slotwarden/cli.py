@@ -11,6 +11,7 @@ from typing import Any
 from slotwarden import __version__
 from slotwarden.config import AuditConfig, ProxyKind, load_config
 from slotwarden.errors import SlotWardenError
+from slotwarden.sandbox.image import build_image
 
 EXIT_ERROR = 1
 
@@ -57,12 +58,24 @@ def _show_config(args: argparse.Namespace) -> int:
     return 0
 
 
+def _prepare(args: argparse.Namespace) -> int:
+    print("Building the sandbox image. This downloads several hundred megabytes.", file=sys.stderr)
+    print(build_image(args.solc or ()))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="slotwarden", description="Check a Solidity contract upgrade before it is deployed."
     )
     parser.add_argument("--version", action="version", version=f"slotwarden {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+
+    prepare = commands.add_parser("prepare", help="build the sandbox image (uses the network)")
+    prepare.add_argument(
+        "--solc", action="append", metavar="VERSION", help="also install this solc (repeatable)"
+    )
+    prepare.set_defaults(handler=_prepare)
 
     show = commands.add_parser("show-config", help="validate the options and print the result")
     _add_audit_options(show)

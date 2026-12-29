@@ -26,3 +26,12 @@ and depends only on modules listed above it.
 - **Depends on:** 1.
 - **Main files:** `src/slotwarden/loader.py`
 - **Status:** done
+
+## 4. Sandbox and Foundry build
+
+- **Purpose:** run external tools in a container without network access and with limited time,
+  memory and processes; compile the project offline and read its build-info. The project's
+  `foundry.toml` is replaced in the temporary copy by one that keeps only harmless settings.
+- **Depends on:** 1, 3.
+- **Main files:** `src/slotwarden/sandbox/`, `src/slotwarden/foundry.py`
+- **Status:** done
