@@ -10,3 +10,11 @@ and depends only on modules listed above it.
 - **Main files:** `pyproject.toml`, `src/slotwarden/cli.py`, `src/slotwarden/config.py`,
   `src/slotwarden/errors.py`
 - **Status:** done
+
+## 2. Findings and report model
+
+- **Purpose:** typed findings with severity, location, impact, evidence level and recommendation;
+  the verdict is derived from them and from the checks that ran.
+- **Depends on:** 1.
+- **Main files:** `src/slotwarden/models.py`
+- **Status:** done
