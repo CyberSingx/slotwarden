@@ -3,6 +3,7 @@ import random
 import pytest
 from conftest import compile_sources, needs_solc
 
+from slotwarden.errors import BuildError
 from slotwarden.models import Severity
 from slotwarden.soltree import SourceTree
 from slotwarden.storage.compare import (
@@ -278,6 +279,21 @@ def test_shared_or_separate_proxy_storage(tmp_path):
     assert [(f.rule, f.blocking) for f in shared] == [("proxy-storage-shared", False)]
     empty = layout(tmp_path / "b", "contract P { uint256 constant C = 1; }", "P")
     assert compare_with_proxy(empty, layout(tmp_path / "c", contract("uint256 a;"))) == []
+
+
+@needs_solc
+def test_missing_compiler_layout(tmp_path):
+    """forge omits an empty layout, but a layout that should not be empty is an error."""
+
+    def read(folder, source):
+        unit = compile_sources(folder, {"src/V.sol": source})
+        del unit.contracts["src/V.sol"]["V"]["storageLayout"]
+        return read_layout(SourceTree(unit, folder), "src/V.sol:V")
+
+    fixed = "uint256 constant C = 1; uint256 immutable I = 2;"
+    assert read(tmp_path / "a", contract(fixed)).variables == []
+    with pytest.raises(BuildError, match="1 variables declared, 0 in"):
+        read(tmp_path / "b", contract("uint256 a;"))
 
 
 def test_keccak_matches_known_values():

@@ -312,9 +312,25 @@ def _namespaces(tree: SourceTree, contract: Node) -> list[Namespace]:
 
 def read_layout(tree: SourceTree, qualified_name: str) -> Layout:
     path, _, name = qualified_name.rpartition(":")
-    raw = tree.unit.contracts[path][name].get("storageLayout")
-    if not isinstance(raw, dict):
-        raise BuildError(f"the compiler output has no storage layout for {qualified_name}")
+    contract = tree.contract(qualified_name)
+    # forge leaves the field out when a contract has no ordinary variables.
+    raw = tree.unit.contracts[path][name].get("storageLayout") or {}
     types = _SolcTypes(raw.get("types") or {}, tree)
-    variables = [types.variable(entry) for entry in raw["storage"]]
-    return Layout(qualified_name, variables, _namespaces(tree, tree.contract(qualified_name)))
+    variables = [types.variable(entry) for entry in raw.get("storage") or []]
+    declared = _count_stored(tree, contract)
+    if len(variables) != declared:
+        raise BuildError(
+            f"the storage layout of {qualified_name} is incomplete: "
+            f"{declared} variables declared, {len(variables)} in the compiler output"
+        )
+    return Layout(qualified_name, variables, _namespaces(tree, contract))
+
+
+def _count_stored(tree: SourceTree, contract: Node) -> int:
+    return sum(
+        node["nodeType"] == "VariableDeclaration"
+        and node.get("mutability", "mutable") == "mutable"
+        and node.get("storageLocation") != "transient"
+        for base in tree.linearized(contract)
+        for node in base["nodes"]
+    )
