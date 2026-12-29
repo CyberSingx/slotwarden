@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "slotwarden"
+version = "0.1.0"
+description = "Upgrade-safety auditor for Solidity proxies"
+requires-python = ">=3.11"
+authors = [{ name = "CyberSingx" }]
+dependencies = ["pydantic>=2.7,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-xdist>=3.6", "ruff>=0.6", "mypy>=1.11"]
+
+[project.scripts]
+slotwarden = "slotwarden.cli:main"
+
+[project.urls]
+Repository = "https://github.com/CyberSingx/slotwarden"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/slotwarden"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "S", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+plugins = ["pydantic.mypy"]
