@@ -127,11 +127,20 @@ def check_lock(view: ContractView) -> list[Finding]:
     ]
 
 
+def _initializer_name(base: str) -> str:
+    """``OwnableUpgradeable`` is set up by ``__Ownable_init``."""
+    return f"__{base.removesuffix('Upgradeable')}_init"
+
+
 def _parent_initializers(view: ContractView) -> dict[str, list[Node]]:
     """Base contract name -> its non-empty ``__Base_init`` functions."""
     result: dict[str, list[Node]] = {}
     for contract in view.lineage[1:]:
-        names = {f"__{contract['name']}_init", f"__{contract['name']}_init_unchained"}
+        names = {
+            name + suffix
+            for name in (_initializer_name(contract["name"]), f"__{contract['name']}_init")
+            for suffix in ("", "_unchained")
+        }
         found = [
             node
             for node in contract["nodes"]
@@ -144,10 +153,10 @@ def _parent_initializers(view: ContractView) -> dict[str, list[Node]]:
     return result
 
 
-def _own_initializer(functions: Iterable[Node], base: str) -> list[Node]:
+def _own_initializer(functions: Iterable[Node]) -> list[Node]:
     """Prefer ``_unchained``, which holds the base's own setup and is reached either way."""
     items = list(functions)
-    return [f for f in items if f["name"] == f"__{base}_init_unchained"] or items
+    return [f for f in items if f["name"].endswith("_unchained")] or items
 
 
 def check_parents(new: ContractView, old: ContractView) -> list[Finding]:
@@ -159,8 +168,8 @@ def check_parents(new: ContractView, old: ContractView) -> list[Finding]:
     old_bases = {contract["name"] for contract in old.lineage}
     findings = []
     for base, functions in _parent_initializers(new).items():
-        ids = {f["id"] for f in _own_initializer(functions, base)}
-        is_new = base not in old_bases
+        ids = {f["id"] for f in _own_initializer(functions)}
+        is_new, setup = base not in old_bases, _initializer_name(base)
         if ids & from_again or (ids & from_initial and not is_new):
             continue
         if is_new and ids & from_initial:
@@ -172,7 +181,7 @@ def check_parents(new: ContractView, old: ContractView) -> list[Finding]:
                     _SUPPORTED,
                     "A deployed proxy has already run initialize() and cannot run it again, so "
                     f"{base} stays without its initial state after the upgrade.",
-                    f"Call __{base}_init in a reinitializer that runs with the upgrade.",
+                    f"Call {setup} in a reinitializer that runs with the upgrade.",
                     functions[0],
                 )
             )
@@ -180,11 +189,11 @@ def check_parents(new: ContractView, old: ContractView) -> list[Finding]:
             findings.append(
                 new.finding(
                     "parent-initializer-not-called",
-                    f"No initializer calls __{base}_init",
+                    f"No initializer calls {setup}",
                     Severity.HIGH,
                     _SUPPORTED,
                     f"The state of {base}, such as an owner or a role, is never set.",
-                    f"Call __{base}_init in a reinitializer that runs with the upgrade.",
+                    f"Call {setup} in a reinitializer that runs with the upgrade.",
                     functions[0],
                 )
             )
@@ -193,14 +202,14 @@ def check_parents(new: ContractView, old: ContractView) -> list[Finding]:
             findings.append(
                 new.finding(
                     "parent-initializer-not-called",
-                    f"No initializer calls __{base}_init",
+                    f"No initializer calls {setup}",
                     Severity.LOW if called_before else Severity.HIGH,
                     _UNSURE if called_before else _SUPPORTED,
                     "The deployed proxy already ran it in the old version, but a new deployment "
                     "would miss it."
                     if called_before
                     else f"The state of {base}, such as an owner or a role, is never set.",
-                    f"Call __{base}_init in the initializer.",
+                    f"Call {setup} in the initializer.",
                     functions[0],
                 )
             )
@@ -210,7 +219,7 @@ def check_parents(new: ContractView, old: ContractView) -> list[Finding]:
 def _called_in(view: ContractView, base: str) -> bool:
     functions = _parent_initializers(view).get(base, [])
     entries = _entry_points(view, "initializer") + _entry_points(view, "reinitializer")
-    ids = {f["id"] for f in _own_initializer(functions, base)}
+    ids = {f["id"] for f in _own_initializer(functions)}
     return bool(ids & view.called_from(entries))
 
 

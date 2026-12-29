@@ -258,6 +258,15 @@ def test_dropped_parent_call_is_only_a_note(tmp_path):
 
 
 @needs_solc
+@pytest.mark.parametrize("call", ["", "__Votes_init();"])
+def test_upgradeable_suffix_is_not_part_of_the_initializer_name(tmp_path, call):
+    base = "abstract contract VotesUpgradeable is Initializable { uint256 v; function __Votes_init() internal onlyInitializing { v = 1; } }"
+    body = f"function initializeV2() external reinitializer(2) {{ {call} }}"
+    findings = run(tmp_path, vault(body, "Ownable, UUPSUpgradeable, VotesUpgradeable", before=base))
+    assert ("parent-initializer-not-called" in serious(findings)) is not call.startswith("__")
+
+
+@needs_solc
 def test_forged_library_name_is_not_trusted(tmp_path):
     forged = vault(
         "function run() external { LowLevelCall.go(owner); }",
