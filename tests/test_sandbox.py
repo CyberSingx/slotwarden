@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 
 import pytest
@@ -116,15 +117,20 @@ def test_sandbox_has_no_network_and_a_read_only_root(tmp_path):
 
 
 @needs_docker
-def test_sandbox_timeout_removes_the_container(tmp_path):
+def test_sandbox_timeout_removes_the_container(tmp_path, monkeypatch):
+    # Other runs on this machine may have containers too, so look for this one only.
+    number = uuid.uuid4()
+    monkeypatch.setattr(uuid, "uuid4", lambda: number)
     with pytest.raises(SandboxError, match="seconds"):
         docker(tmp_path, timeout_seconds=2).run(["sleep", "60"], tmp_path)
+    name = f"name=slotwarden-{number.hex[:12]}"
     listing = subprocess.run(
-        ["docker", "ps", "-a", "--filter", "name=slotwarden-", "--format", "{{.Command}}"],
+        ["docker", "ps", "-a", "--filter", name, "--format", "{{.Names}} {{.Status}}"],
         capture_output=True,
         text=True,
+        check=True,
     )
-    assert "sleep 60" not in listing.stdout
+    assert listing.stdout == ""
 
 
 @needs_docker
