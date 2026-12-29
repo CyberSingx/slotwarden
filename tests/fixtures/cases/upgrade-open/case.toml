@@ -1,0 +1,5 @@
+description = "Anyone can upgrade the proxy"
+verdict = "block upgrade"
+rules = ["uups-upgrade-not-protected"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

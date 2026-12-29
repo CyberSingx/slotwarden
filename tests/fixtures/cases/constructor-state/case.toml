@@ -1,0 +1,5 @@
+description = "The constructor sets a state variable"
+verdict = "block upgrade"
+rules = ["constructor-writes-state"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

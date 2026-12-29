@@ -1,0 +1,5 @@
+description = "A base contract takes one slot out of its gap"
+verdict = "no blocking issue found"
+rules = []
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

@@ -79,3 +79,12 @@ and depends only on modules listed above it.
 - **Depends on:** 1 to 8.
 - **Main files:** `src/slotwarden/audit.py`, `src/slotwarden/report.py`, `src/slotwarden/cli.py`
 - **Status:** done
+
+## 10. Test contracts, documentation and CI
+
+- **Purpose:** complete upgrades built on OpenZeppelin 5.6.1, each with one planted issue or none,
+  audited from the command line; README, licence and CI.
+- **Depends on:** 1 to 9.
+- **Main files:** `tests/fixtures/`, `tests/test_end_to_end.py`, `README.md`,
+  `.github/workflows/ci.yml`, `LICENSE`
+- **Status:** done

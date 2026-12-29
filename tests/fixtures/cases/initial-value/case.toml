@@ -1,0 +1,5 @@
+description = "A state variable gets an initial value"
+verdict = "block upgrade"
+rules = ["state-variable-initial-value"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

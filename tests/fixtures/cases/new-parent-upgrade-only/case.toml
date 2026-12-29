@@ -1,0 +1,5 @@
+description = "A new parent is set up for upgrades, but not for new deployments"
+verdict = "needs human confirmation"
+rules = []
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

@@ -1,0 +1,5 @@
+description = "A variable in the middle is deleted"
+verdict = "block upgrade"
+rules = ["storage-deleted"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

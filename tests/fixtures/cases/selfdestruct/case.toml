@@ -1,0 +1,5 @@
+description = "The new version can destroy itself"
+verdict = "block upgrade"
+rules = ["selfdestruct"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

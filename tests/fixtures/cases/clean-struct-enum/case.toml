@@ -1,0 +1,5 @@
+description = "A struct used in a mapping and an enum grow at the end"
+verdict = "no blocking issue found"
+rules = []
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

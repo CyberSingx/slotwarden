@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {OwnableUpgradeable} from "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+import {UUPSUpgradeable} from "@openzeppelin/contracts/proxy/utils/UUPSUpgradeable.sol";
+
+abstract contract Fees {
+    uint256 internal feeBps;
+    uint256[49] private __gap;
+}
+
+abstract contract Limits {
+    uint256 internal cap;
+    uint256[49] private __gap;
+}
+
+contract Vault is OwnableUpgradeable, UUPSUpgradeable, Fees, Limits {
+    enum State {
+        Open,
+        Paused
+    }
+
+    struct Position {
+        uint128 amount;
+        uint64 since;
+    }
+
+    address public asset;
+    uint96 public nonce;
+    uint256 public total;
+    State public state;
+    mapping(address => Position) public positions;
+    uint256 public minimum = 100;
+
+    /// @custom:oz-upgrades-unsafe-allow constructor
+    constructor() {
+        _disableInitializers();
+    }
+
+    function initialize(address owner_, address asset_) external initializer {
+        __Ownable_init(owner_);
+        asset = asset_;
+        cap = 1_000_000;
+        feeBps = 10;
+    }
+
+    function record(uint128 amount) external {
+        require(state == State.Open && total + amount <= cap, "closed");
+        positions[msg.sender] = Position(amount, uint64(block.timestamp));
+        total += amount;
+        nonce++;
+    }
+
+    function _authorizeUpgrade(address) internal override onlyOwner {}
+}

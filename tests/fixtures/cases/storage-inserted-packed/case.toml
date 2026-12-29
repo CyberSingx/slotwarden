@@ -1,0 +1,5 @@
+description = "A variable is inserted into a packed slot"
+verdict = "block upgrade"
+rules = ["storage-inserted"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

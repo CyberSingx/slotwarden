@@ -1,0 +1,5 @@
+description = "The new reinitializer uses a version that already ran"
+verdict = "block upgrade"
+rules = ["reinitializer-version-too-low"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

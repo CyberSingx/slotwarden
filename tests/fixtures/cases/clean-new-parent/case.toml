@@ -1,0 +1,5 @@
+description = "A new parent is set up in initialize() and in a reinitializer"
+verdict = "no blocking issue found"
+rules = []
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

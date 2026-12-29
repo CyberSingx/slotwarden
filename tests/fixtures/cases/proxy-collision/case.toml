@@ -1,0 +1,6 @@
+description = "Audius: the proxy admin shares slot 0 with the initializer flags"
+verdict = "block upgrade"
+rules = ["proxy-storage-collision"]
+contract = "src/Registry.sol:Registry"
+proxy_kind = "transparent"
+proxy_contract = "src/CustomProxy.sol:CustomProxy"

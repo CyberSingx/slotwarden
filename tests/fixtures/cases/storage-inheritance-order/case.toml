@@ -1,0 +1,5 @@
+description = "Two base contracts swap places"
+verdict = "block upgrade"
+rules = ["storage-inheritance-order"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

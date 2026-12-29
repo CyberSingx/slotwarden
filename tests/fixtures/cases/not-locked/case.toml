@@ -1,0 +1,5 @@
+description = "The new implementation can be initialised by anyone"
+verdict = "needs human confirmation"
+rules = ["implementation-not-locked"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

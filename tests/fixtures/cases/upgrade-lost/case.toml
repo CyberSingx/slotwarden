@@ -1,0 +1,5 @@
+description = "The new version cannot be upgraded any more"
+verdict = "block upgrade"
+rules = ["uups-upgrade-function-missing"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

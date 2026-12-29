@@ -1,0 +1,5 @@
+description = "New variables at the end, set in a reinitializer"
+verdict = "no blocking issue found"
+rules = []
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

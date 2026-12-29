@@ -1,0 +1,5 @@
+description = "A transparent proxy implementation gets a new variable"
+verdict = "no blocking issue found"
+rules = []
+contract = "src/Registry.sol:Registry"
+proxy_kind = "transparent"

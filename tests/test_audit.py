@@ -1,3 +1,5 @@
+import shutil
+
 import pytest
 from conftest import HEADER, needs_docker
 
@@ -64,3 +66,22 @@ def test_problems_that_end_the_run(git_repo):
         audit(git_repo)
     with pytest.raises(BuildError, match="not a contract that can be deployed"):
         audit(git_repo, new_ref="v1")
+
+
+@pytest.mark.skipif(not shutil.which("forge"), reason="forge is not installed on this machine")
+def test_unsafe_local_run(git_repo):
+    commit(git_repo, "contract V { uint256 a; }", "contract V { address b; uint256 a; }")
+    config = load_config(
+        None,
+        {
+            "repo": git_repo.path,
+            "old_ref": "v1",
+            "new_ref": "v2",
+            "contract": "src/V.sol:V",
+            "proxy_kind": "transparent",
+        },
+    )
+    report = run_audit(config, runner_factory(config, unsafe_local=True))
+    assert report.verdict is Verdict.BLOCK
+    assert not report.sandboxed
+    assert "--unsafe-local" in report.warnings[0]

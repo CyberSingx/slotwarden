@@ -1,0 +1,5 @@
+description = "A base contract grows and keeps its gap size"
+verdict = "block upgrade"
+rules = ["storage-gap-mismatch"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

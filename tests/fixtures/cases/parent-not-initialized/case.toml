@@ -1,0 +1,5 @@
+description = "A new parent is only set up in initialize()"
+verdict = "block upgrade"
+rules = ["new-parent-not-reinitialized"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

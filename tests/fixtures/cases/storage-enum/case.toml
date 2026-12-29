@@ -1,0 +1,5 @@
+description = "A value is inserted into an enum"
+verdict = "block upgrade"
+rules = ["storage-enum-changed"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

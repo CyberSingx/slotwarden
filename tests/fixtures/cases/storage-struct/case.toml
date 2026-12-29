@@ -1,0 +1,5 @@
+description = "A member is inserted into a struct in a mapping"
+verdict = "block upgrade"
+rules = ["storage-inserted"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

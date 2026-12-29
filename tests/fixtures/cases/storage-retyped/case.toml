@@ -1,0 +1,5 @@
+description = "A variable gets a smaller type"
+verdict = "block upgrade"
+rules = ["storage-retyped"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

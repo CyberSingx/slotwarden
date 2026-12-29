@@ -1,0 +1,5 @@
+description = "A variable is renamed in place"
+verdict = "needs human confirmation"
+rules = ["storage-renamed"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

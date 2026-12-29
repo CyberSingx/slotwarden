@@ -8,6 +8,9 @@ version = "0.1.0"
 description = "Upgrade-safety auditor for Solidity proxies"
 requires-python = ">=3.11"
 authors = [{ name = "CyberSingx" }]
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = ["pydantic>=2.7,<3"]
 
 [project.optional-dependencies]

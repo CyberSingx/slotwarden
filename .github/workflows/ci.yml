@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SLOTWARDEN_REQUIRE_DOCKER: "1"
+      SLOTWARDEN_REQUIRE_SOLC: "1"
+      SOLC_URL: https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.30+commit.73712a01
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e '.[dev]'
+      - run: ruff format --check .
+      - run: ruff check .
+      - run: mypy
+      - name: Install solc for the unit tests
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/solc" "$SOLC_URL"
+          chmod +x "$RUNNER_TEMP/solc"
+          echo "SLOTWARDEN_TEST_SOLC=$RUNNER_TEMP/solc" >> "$GITHUB_ENV"
+      - run: npm ci --ignore-scripts
+        working-directory: tests/fixtures/deps
+      - run: slotwarden prepare
+      - run: pytest -n 4

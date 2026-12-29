@@ -1,0 +1,5 @@
+description = "Two variables swap places"
+verdict = "block upgrade"
+rules = ["storage-reordered"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

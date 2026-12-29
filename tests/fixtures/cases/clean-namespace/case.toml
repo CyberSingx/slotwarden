@@ -1,0 +1,5 @@
+description = "A namespaced struct grows at the end"
+verdict = "no blocking issue found"
+rules = []
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"

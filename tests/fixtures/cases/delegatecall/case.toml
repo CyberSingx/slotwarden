@@ -1,0 +1,5 @@
+description = "Anyone can run code in the context of the proxy"
+verdict = "block upgrade"
+rules = ["delegatecall"]
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"
