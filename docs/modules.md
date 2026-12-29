@@ -71,3 +71,11 @@ and depends only on modules listed above it.
 - **Depends on:** 2, 5 (AST index).
 - **Main files:** `src/slotwarden/checks/`
 - **Status:** done
+
+## 9. Audit flow and reports
+
+- **Purpose:** the `slotwarden audit` command: run every check, mark issues that the old version
+  already had, and write a Markdown or JSON report. The exit code follows the verdict.
+- **Depends on:** 1 to 8.
+- **Main files:** `src/slotwarden/audit.py`, `src/slotwarden/report.py`, `src/slotwarden/cli.py`
+- **Status:** done

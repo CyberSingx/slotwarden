@@ -9,8 +9,10 @@ from pathlib import Path
 from typing import Any
 
 from slotwarden import __version__
+from slotwarden.audit import run_audit, runner_factory
 from slotwarden.config import AuditConfig, ProxyKind, load_config
 from slotwarden.errors import SlotWardenError
+from slotwarden.report import EXIT_CODES, to_json, to_markdown
 from slotwarden.sandbox.image import build_image
 
 EXIT_ERROR = 1
@@ -64,12 +66,59 @@ def _prepare(args: argparse.Namespace) -> int:
     return 0
 
 
+def _progress(message: str) -> None:
+    print(f"slotwarden: {message}", file=sys.stderr)
+
+
+def _audit(args: argparse.Namespace) -> int:
+    config = _config_from(args)
+    if args.unsafe_local:
+        _progress("warning: running tools on untrusted code without a sandbox")
+    report = run_audit(config, runner_factory(config, args.unsafe_local), _progress)
+    text = to_json(report) if args.format == "json" else to_markdown(report)
+    if args.output is None:
+        sys.stdout.write(text)
+    else:
+        try:
+            args.output.write_text(text, encoding="utf-8")
+        except OSError as exc:
+            raise SlotWardenError(f"cannot write the report: {exc}") from exc
+    _progress(f"verdict: {report.verdict.value}")
+    return EXIT_CODES[report.verdict]
+
+
+_EXIT_HELP = """\
+exit codes:
+  0   no blocking issue found
+  1   the audit could not be completed
+  2   wrong command line options
+  10  needs human confirmation
+  20  block upgrade
+"""
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="slotwarden", description="Check a Solidity contract upgrade before it is deployed."
     )
     parser.add_argument("--version", action="version", version=f"slotwarden {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+
+    audit = commands.add_parser(
+        "audit",
+        help="compare two versions and write a report",
+        epilog=_EXIT_HELP,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    _add_audit_options(audit)
+    audit.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    audit.add_argument("--output", type=Path, metavar="FILE", help="default: standard output")
+    audit.add_argument(
+        "--unsafe-local",
+        action="store_true",
+        help="run forge, node and slither on this machine without a sandbox",
+    )
+    audit.set_defaults(handler=_audit)
 
     prepare = commands.add_parser("prepare", help="build the sandbox image (uses the network)")
     prepare.add_argument(
