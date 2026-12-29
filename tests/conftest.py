@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+import json
 import os
+import re
+import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
 from slotwarden.errors import SandboxError
+from slotwarden.foundry import CompilationUnit
 from slotwarden.sandbox.image import default_image, require_image
 
 
@@ -25,6 +29,52 @@ def needs_docker(test):
     """Skip visibly without docker. CI sets SLOTWARDEN_REQUIRE_DOCKER so that it fails instead."""
     skip = bool(_problem) and not os.environ.get("SLOTWARDEN_REQUIRE_DOCKER")
     return pytest.mark.docker(pytest.mark.skipif(skip, reason=_problem)(test))
+
+
+def _find_solc() -> str | None:
+    """Tests that only need compiler output use a local solc, because docker is slower."""
+    named = os.environ.get("SLOTWARDEN_TEST_SOLC") or shutil.which("solc")
+    if named:
+        return named
+    folders = [
+        Path.home() / ".svm",
+        Path.home() / ".local/share/svm",
+        Path.home() / "Library/Application Support/svm",
+    ]
+    found = [p for f in folders for p in f.glob("0.8.*/solc-0.8.*") if p.is_file()]
+    found.sort(key=lambda p: [int(n) for n in re.findall(r"\d+", p.name)])
+    return str(found[-1]) if found and found[-1].name >= "solc-0.8.28" else None
+
+
+SOLC = _find_solc()
+
+
+def needs_solc(test):
+    skip = SOLC is None and not os.environ.get("SLOTWARDEN_REQUIRE_SOLC")
+    reason = "no local solc 0.8.28 or newer; set SLOTWARDEN_TEST_SOLC"
+    return pytest.mark.solc(pytest.mark.skipif(skip, reason=reason)(test))
+
+
+def compile_sources(root: Path, sources: dict[str, str]) -> CompilationUnit:
+    assert SOLC is not None
+    header = "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n"
+    full = {name: {"content": header + text} for name, text in sources.items()}
+    for name, source in full.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(source["content"])
+    request = {
+        "language": "Solidity",
+        "sources": full,
+        "settings": {"outputSelection": {"*": {"": ["ast"], "*": ["abi", "storageLayout"]}}},
+    }
+    done = subprocess.run(
+        [SOLC, "--standard-json"], input=json.dumps(request), capture_output=True, text=True
+    )
+    output = json.loads(done.stdout)
+    errors = [e["formattedMessage"] for e in output.get("errors", []) if e["severity"] == "error"]
+    assert not errors, "\n".join(errors)
+    return CompilationUnit("local", output["contracts"], output["sources"])
 
 
 class GitRepo:

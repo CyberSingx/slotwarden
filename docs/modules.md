@@ -35,3 +35,13 @@ and depends only on modules listed above it.
 - **Depends on:** 1, 3.
 - **Main files:** `src/slotwarden/sandbox/`, `src/slotwarden/foundry.py`
 - **Status:** done
+
+## 5. Storage layout comparison
+
+- **Purpose:** match the variables of both versions and report every one that is displaced,
+  replaced, retyped or renamed, including inside structs, enums, mappings, arrays, storage gaps
+  and ERC-7201 namespaces. Also finds variables of a custom proxy that collide with the
+  implementation.
+- **Depends on:** 2, 4.
+- **Main files:** `src/slotwarden/soltree.py`, `src/slotwarden/storage/`
+- **Status:** done
