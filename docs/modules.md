@@ -18,3 +18,11 @@ and depends only on modules listed above it.
 - **Depends on:** 1.
 - **Main files:** `src/slotwarden/models.py`
 - **Status:** done
+
+## 3. Version loader
+
+- **Purpose:** export two git refs of one local repository, including submodules, into temporary
+  directories. The audited repository is only read.
+- **Depends on:** 1.
+- **Main files:** `src/slotwarden/loader.py`
+- **Status:** done

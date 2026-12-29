@@ -7,3 +7,7 @@ class SlotWardenError(Exception):
 
 class ConfigError(SlotWardenError):
     """The command line or the configuration file is invalid."""
+
+
+class LoaderError(SlotWardenError):
+    """A version could not be exported from the audited repository."""
