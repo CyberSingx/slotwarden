@@ -30,9 +30,15 @@ def test_findings_are_mapped():
     assert "/work" not in finding.title
 
 
-def test_name_based_checks_only_ask_for_confirmation():
-    (finding,) = parse(output(detector("order-vars-contracts", "/work/new/a.sol")), ROOTS).findings
+def test_simplified_checks_only_ask_for_confirmation():
+    (finding,) = parse(output(detector("missing-calls", "/work/new/a.sol")), ROOTS).findings
     assert finding.needs_confirmation
+
+
+def test_inexact_storage_checks_are_hints():
+    """Slither reports unchanged structs and enums, so this must not affect the verdict."""
+    (finding,) = parse(output(detector("order-vars-contracts", "/work/new/a.sol")), ROOTS).findings
+    assert finding.severity is Severity.LOW
 
 
 def test_findings_only_about_the_old_version_are_dropped():

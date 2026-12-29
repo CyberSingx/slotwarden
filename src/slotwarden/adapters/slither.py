@@ -16,7 +16,10 @@ from slotwarden.sandbox.runner import Runner
 
 NAME = "slither upgradeability"
 _TOOL = "slither-check-upgradeability"
-# The JSON output has no impact field. These are the levels from --list-detectors.
+# The JSON output has no impact field. These are the levels from --list-detectors, except for the
+# four checks that compare variables. They go by index and treat every struct and enum as changed
+# when the versions are compiled separately. SlotWarden's own layout check always runs and is exact,
+# so they are kept only as a hint.
 _IMPACT = {
     "became-constant": Severity.HIGH,
     "function-id-collision": Severity.HIGH,
@@ -24,12 +27,12 @@ _IMPACT = {
     "missing-calls": Severity.HIGH,
     "missing-init-modifier": Severity.HIGH,
     "multiple-calls": Severity.HIGH,
-    "order-vars-contracts": Severity.HIGH,
-    "order-vars-proxy": Severity.HIGH,
+    "order-vars-contracts": Severity.LOW,
+    "order-vars-proxy": Severity.LOW,
     "variables-initialized": Severity.HIGH,
     "were-constant": Severity.HIGH,
-    "extra-vars-proxy": Severity.MEDIUM,
-    "missing-variables": Severity.MEDIUM,
+    "extra-vars-proxy": Severity.LOW,
+    "missing-variables": Severity.LOW,
     "multiple-new-reinitializers": Severity.LOW,
     "extra-vars-v2": Severity.INFO,
     "init-inherited": Severity.INFO,
@@ -40,6 +43,7 @@ _IMPACT = {
 # Facts that Slither reads directly from the code. Its other checks compare names or follow calls
 # in a simplified way, so a person has to confirm them. Exact positions come from the layout check.
 _FACTS = {"became-constant", "were-constant", "variables-initialized", "function-id-collision"}
+_INEXACT = {"order-vars-contracts", "order-vars-proxy", "extra-vars-proxy", "missing-variables"}
 _COMPARES = {
     *("became-constant", "were-constant", "order-vars-contracts", "missing-variables"),
     *("extra-vars-v2", "multiple-new-reinitializers"),
@@ -85,7 +89,8 @@ def parse(output: str, roots: dict[str, str]) -> AdapterResult:
                 title=title[:300],
                 severity=_IMPACT.get(check, Severity.MEDIUM),
                 evidence=Evidence.SUPPORTED if fact else Evidence.NEEDS_CONFIRMATION,
-                impact=f"Reported by Slither's {check} check.",
+                impact=f"Reported by Slither's {check} check."
+                + (" The storage findings show the exact positions." if check in _INEXACT else ""),
                 recommendation="See https://github.com/crytic/slither/wiki/Upgradeability-Checks",
                 location=place,
                 source="slither",
