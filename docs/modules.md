@@ -54,3 +54,11 @@ and depends only on modules listed above it.
 - **Main files:** `src/slotwarden/adapters/openzeppelin.py`,
   `src/slotwarden/adapters/openzeppelin_validate.js`, `src/slotwarden/adapters/common.py`
 - **Status:** done
+
+## 7. Slither adapter
+
+- **Purpose:** run `slither-check-upgradeability` and map its results. Slither is AGPL-3.0, so it is
+  only started as a separate program and never imported.
+- **Depends on:** 2, 3, 4, 6 (shared adapter code).
+- **Main files:** `src/slotwarden/adapters/slither.py`
+- **Status:** done
