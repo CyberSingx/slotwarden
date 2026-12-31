@@ -22,8 +22,12 @@ def prepare(repo, name):
     (repo.path / ".gitignore").write_text("node_modules\n")
     for version in ("old", "new"):
         shutil.rmtree(repo.path / "src", ignore_errors=True)
-        shutil.copytree(case / version, repo.path, dirs_exist_ok=True)
+        # Fresh times: git skips a file whose size, time and inode are the same as before.
+        shutil.copytree(
+            case / version, repo.path, dirs_exist_ok=True, copy_function=shutil.copyfile
+        )
         repo.commit({}, tag=version)
+    assert repo.git("diff", "--name-only", "old", "new"), "both versions are the same"
     shutil.copytree(MODULES, repo.path / "node_modules")
     return tomllib.loads((case / "case.toml").read_text())
 
