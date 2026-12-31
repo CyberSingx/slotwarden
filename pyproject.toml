@@ -14,7 +14,8 @@ license-files = ["LICENSE"]
 dependencies = ["pydantic>=2.7,<3"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-xdist>=3.6", "ruff>=0.6", "mypy>=1.11"]
+ai = ["httpx>=0.28,<1"]
+dev = ["slotwarden[ai]", "pytest>=8", "pytest-xdist>=3.6", "ruff>=0.6", "mypy>=1.11"]
 
 [project.scripts]
 slotwarden = "slotwarden.cli:main"

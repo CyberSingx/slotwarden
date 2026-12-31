@@ -10,9 +10,10 @@ import re
 import tomllib
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from slotwarden.errors import ConfigError
 
@@ -22,6 +23,12 @@ _IDENTIFIER = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
 class ProxyKind(StrEnum):
     TRANSPARENT = "transparent"
     UUPS = "uups"
+
+
+class Provider(StrEnum):
+    DEEPSEEK = "deepseek"
+    ANTHROPIC = "anthropic"
+    OPENAI = "openai"
 
 
 def relative_path(value: str) -> str:
@@ -39,6 +46,15 @@ def qualified_name(value: str) -> str:
     if not separator or not source.endswith(".sol") or not _IDENTIFIER.fullmatch(name):
         raise ValueError(f"expected 'path/File.sol:Contract', got {value!r}")
     return f"{relative_path(source)}:{name}"
+
+
+def api_url(value: str) -> str:
+    """The API key and the audited code go to this address, so it must be encrypted or local."""
+    url = urlsplit(value)
+    local = url.scheme == "http" and url.hostname in ("localhost", "127.0.0.1", "::1")
+    if not url.hostname or url.username or url.query or not (url.scheme == "https" or local):
+        raise ValueError("expected an https address without credentials or query")
+    return value.rstrip("/")
 
 
 QualifiedName = Annotated[str, AfterValidator(qualified_name)]
@@ -64,6 +80,38 @@ class Tools(_Model):
     slither: bool = True
 
 
+class Prices(_Model):
+    """US dollars per million tokens."""
+
+    input: float = Field(ge=0, allow_inf_nan=False)
+    cached_input: float = Field(ge=0, allow_inf_nan=False)
+    output: float = Field(gt=0, allow_inf_nan=False)
+    cache_write: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    """Only some providers charge extra for this. Defaults to ``input``."""
+
+
+class Ai(_Model):
+    """The language model. Whether it is used at all is decided on the command line only."""
+
+    provider: Provider = Provider.DEEPSEEK
+    model: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$")
+    base_url: Annotated[str, AfterValidator(api_url)] | None = None
+    effort: Literal["low", "medium", "high", "max"] = "high"
+    max_output_tokens: int = Field(default=32_000, ge=1024, le=128_000)
+    timeout_seconds: int = Field(default=600, ge=1, le=3600)
+    """For one call, including the time the model spends thinking."""
+    budget_usd: float = Field(default=2.0, gt=0, le=1000)
+    """Hard limit for one audit."""
+    prices: Prices | None = None
+    """Needed for a model whose prices SlotWarden does not know."""
+
+    @model_validator(mode="after")
+    def _check_effort(self) -> Ai:
+        if self.provider is Provider.DEEPSEEK and self.effort == "medium":
+            raise ValueError("DeepSeek has the effort levels low, high and max")
+        return self
+
+
 class AuditConfig(_Model):
     repo: Path
     old_ref: str = Field(min_length=1)
@@ -76,6 +124,7 @@ class AuditConfig(_Model):
     image: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9._/:@-]*$")
     limits: Limits = Limits()
     tools: Tools = Tools()
+    ai: Ai = Ai()
 
     @property
     def target_contract(self) -> str:

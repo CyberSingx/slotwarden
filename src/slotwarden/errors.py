@@ -19,3 +19,11 @@ class SandboxError(SlotWardenError):
 
 class BuildError(SlotWardenError):
     """The audited project does not compile, or its build output is unusable."""
+
+
+class ModelError(SlotWardenError):
+    """The language model could not be used, or its answer is unusable."""
+
+
+class BudgetError(ModelError):
+    """The next call to the language model could cost more than what is left of the budget."""
