@@ -1,0 +1,10 @@
+summary = "The liquidation still expects a price with 18 decimals"
+contract = "src/Market.sol:Market"
+
+[[expected]]
+kinds = ["business"]
+definitions = ["liquidate", "_seizable", "_price", "_valueOf"]
+severity = "critical"
+accepted = ["critical", "high"]
+why = "The seized amount is 1e10 times too high and capped at everything, so repaying a tiny part takes the whole collateral of an unhealthy account."
+proof = "test_safe_liquidation"

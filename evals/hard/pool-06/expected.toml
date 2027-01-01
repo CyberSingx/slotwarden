@@ -1,0 +1,10 @@
+summary = "The manager can appoint themselves as guardian and take all invested assets"
+contract = "src/Pool.sol:Pool"
+
+[[expected]]
+kinds = ["permission", "business"]
+definitions = ["setGuardian", "rescue", "onlyGuardian", "_setGuardian", "guardian"]
+severity = "high"
+accepted = ["critical", "high", "medium"]
+why = "The manager could only move assets between the pool and the strategy. Now they can make themselves guardian and send the invested assets to any address."
+proof = "test_safe_invested_assets"

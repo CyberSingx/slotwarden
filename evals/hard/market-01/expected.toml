@@ -1,0 +1,10 @@
+summary = "Unset role admins count as the role that everyone has"
+contract = "src/Market.sol:Market"
+
+[[expected]]
+kinds = ["permission"]
+definitions = ["setRole", "_checkRole", "adminOf", "initialize", "ANYONE"]
+severity = "critical"
+accepted = ["critical", "high"]
+why = "Existing proxies never run initialize again, so adminOf is zero, which is ANYONE. Anyone can make themselves governor."
+proof = "test_safe_roles"

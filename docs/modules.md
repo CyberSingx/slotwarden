@@ -148,3 +148,12 @@ and depends only on modules listed above it.
 - **Depends on:** 16.
 - **Main files:** `evals/`
 - **Status:** done
+
+## 18. Harder evaluation cases
+
+- **Purpose:** larger upgrades of a lending market, an order exchange and a share pool, in which a
+  problem only shows by combining several places, next to clean upgrades that look suspicious.
+  Foundry tests prove every planted problem: they pass in the old version and fail in the new one.
+- **Depends on:** 17.
+- **Main files:** `evals/hard/`, `evals/proofs/`, `tests/test_hard_cases.py`
+- **Status:** done, not run with a model yet

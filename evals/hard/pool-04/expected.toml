@@ -1,0 +1,10 @@
+summary = "Requested assets still count for the remaining shares"
+contract = "src/Pool.sol:Pool"
+
+[[expected]]
+kinds = ["business"]
+definitions = ["request", "claim", "totalAssets", "convertToAssets", "convertToShares", "_enqueue"]
+severity = "critical"
+accepted = ["critical", "high"]
+why = "The shares are burned at the request, but the assets stay in totalAssets until the claim. The next users who leave get too much, and the last ones cannot be paid."
+proof = "test_safe_equal_payments"

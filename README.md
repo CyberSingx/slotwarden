@@ -139,15 +139,19 @@ output = 1.20
 
 ### Measure it
 
-`evals/` holds 20 small upgrades: 14 with a planted problem and 6 clean ones.
+`evals/` holds two sets of upgrades. `basic` has 20 small ones: 14 with a planted problem and 6 clean
+ones. `hard` has 15 larger ones: 10 with 12 planted problems, which only show when several places or
+the state of an existing proxy are considered, and 5 clean ones that look suspicious. Foundry tests in
+`evals/proofs` show that each problem of the hard set is real.
 
 ```bash
 python evals/run.py --check            # compile the cases, no model
 python evals/run.py --max-usd 30 --output result.json
+python evals/run.py --set hard --max-usd 30 --output hard.json
 ```
 
-The second command makes real, paid calls: every case three times, with at most 0.50 USD per review
-and never more than `--max-usd`. It prints the detection rate, the false positive rate and the cost.
+The last two commands make real, paid calls: every case three times, with at most 0.50 USD per review
+and never more than `--max-usd`. They print the detection rate, the false positive rate and the cost.
 
 ## How it treats your code
 

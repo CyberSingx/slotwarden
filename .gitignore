@@ -10,6 +10,8 @@ dist/
 build/
 *.egg-info/
 node_modules/
+evals/out/
+evals/cache/
 .env
 .env.*
 !.env.example

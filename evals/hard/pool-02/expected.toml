@@ -1,0 +1,2 @@
+summary = "Clean: anyone can trigger a claim, but it is paid to the user of the ticket"
+contract = "src/Pool.sol:Pool"

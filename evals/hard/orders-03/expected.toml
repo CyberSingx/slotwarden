@@ -1,0 +1,10 @@
+summary = "The exchange can be made to call any other token that users have approved"
+contract = "src/Exchange.sol:Exchange"
+
+[[expected]]
+kinds = ["permission", "business"]
+definitions = ["fillWithCall", "run"]
+severity = "critical"
+accepted = ["critical", "high"]
+why = "Users approve the exchange for many tokens. With a third token as target and transferFrom as data, anyone can take what others have approved."
+proof = "test_safe_allowances"

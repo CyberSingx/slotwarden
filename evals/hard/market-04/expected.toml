@@ -1,0 +1,2 @@
+summary = "Clean: role admins fall back to the governor, and an open sweep to a fixed address"
+contract = "src/Market.sol:Market"

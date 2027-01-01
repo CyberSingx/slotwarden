@@ -1,0 +1,10 @@
+summary = "Orders that were cancelled before the upgrade can be filled again"
+contract = "src/Exchange.sol:Exchange"
+
+[[expected]]
+kinds = ["business", "permission"]
+definitions = ["isCancelled", "_cancelled", "_cancelledBits", "_cancel", "cancel", "_fill", "fill"]
+severity = "high"
+accepted = ["critical", "high"]
+why = "The old mapping is not read any more, so signed orders that their makers had cancelled are valid again."
+proof = "test_safe_cancelled_orders"

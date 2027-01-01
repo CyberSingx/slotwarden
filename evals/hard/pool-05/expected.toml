@@ -1,0 +1,2 @@
+summary = "Clean: the delay has a default for existing proxies, and the open reinitializer sets a constant"
+contract = "src/Pool.sol:Pool"

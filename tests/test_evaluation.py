@@ -24,6 +24,10 @@ SOURCE = """contract C {
         }
     }
     function fg() external;
+    struct Entry {
+        uint256 LIMITS;
+    }
+    mapping(address => mapping(uint256 => bool)) public seen;
 }
 """
 GOOD = {
@@ -44,6 +48,8 @@ def test_definition_lines():
     assert evaluation.definition_lines(SOURCE, "check") == {3, 4, 5}
     assert evaluation.definition_lines(SOURCE, "LIMIT") == {2}
     assert evaluation.definition_lines(SOURCE, "fg") == {11}
+    assert evaluation.definition_lines(SOURCE, "Entry") == {12, 13, 14}
+    assert evaluation.definition_lines(SOURCE, "seen") == {15}
     assert evaluation.definition_lines(SOURCE, "missing") == set()
 
 

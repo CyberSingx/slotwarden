@@ -1,0 +1,10 @@
+summary = "Tickets from before the upgrade belong to a round that never closes"
+contract = "src/Pool.sol:Pool"
+
+[[expected]]
+kinds = ["business"]
+definitions = ["_dequeue", "closeRound", "claim", "_enqueue", "isClosed", "closedRounds", "Ticket"]
+severity = "high"
+accepted = ["critical", "high"]
+why = "Existing tickets have round 0, and the first round that can be closed is 1. Their owners can never claim, and their shares are already burned."
+proof = "test_safe_open_tickets"

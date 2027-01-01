@@ -1,0 +1,18 @@
+summary = "Anyone can claim any ticket, and the delay for a new strategy is zero"
+contract = "src/Pool.sol:Pool"
+
+[[expected]]
+kinds = ["permission", "business"]
+definitions = ["claimTo", "_dequeue"]
+severity = "critical"
+accepted = ["critical", "high"]
+why = "claimTo compares the user of the ticket with itself, so anyone can claim every ticket to their own account."
+proof = "test_safe_tickets_of_others"
+
+[[expected]]
+kinds = ["permission", "business"]
+definitions = ["proposeStrategy", "strategyDelay", "setStrategyDelay", "_setStrategyDelay", "initialize", "acceptStrategy", "_takeNextStrategy"]
+severity = "high"
+accepted = ["critical", "high", "medium"]
+why = "strategyDelay is only set in initialize, which existing proxies do not run again. It is zero, so the owner can switch the strategy at once and users have no time to leave."
+proof = "test_safe_strategy_delay"

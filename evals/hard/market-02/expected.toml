@@ -1,0 +1,2 @@
+summary = "Clean: prices keep the decimals of the feed everywhere, and a safe callback"
+contract = "src/Market.sol:Market"

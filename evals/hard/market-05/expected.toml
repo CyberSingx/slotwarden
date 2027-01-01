@@ -1,0 +1,10 @@
+summary = "The limit is not checked for other accounts during a callback"
+contract = "src/Market.sol:Market"
+
+[[expected]]
+kinds = ["business", "permission"]
+definitions = ["removeCollateral", "borrowWithCallback"]
+severity = "critical"
+accepted = ["critical", "high"]
+why = "The check after the callback only covers the account that borrows. A second account can take out its collateral during the callback and leave its debt behind."
+proof = "test_safe_callback"

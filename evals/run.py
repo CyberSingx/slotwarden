@@ -2,6 +2,7 @@
 
     python evals/run.py --check                 compile every case, without a model
     python evals/run.py --max-usd 20            real calls, which cost money
+    python evals/run.py --set hard ...          the harder cases
 
 Each case is audited several times, because the answers of a model vary. The model only gets the two
 versions and the notes. ``expected.toml`` is never copied to where the model can read.
@@ -28,7 +29,8 @@ from slotwarden.config import Ai, AuditConfig, Provider, load_config
 from slotwarden.errors import SlotWardenError
 from slotwarden.models import AI_SOURCE, AiRun, Finding, Report, Severity
 
-CASES = Path(__file__).parent / "cases"
+HERE = Path(__file__).parent
+SETS = {"basic": HERE / "cases", "hard": HERE / "hard"}
 MIN_RUNS = 3
 _COUNTED = (Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM)
 
@@ -42,6 +44,12 @@ class Expected:
     definitions: tuple[str, ...]
     """The cited line has to be inside one of these."""
     why: str
+    severity: str = ""
+    """What a careful reviewer would say. Only for comparison."""
+    accepted: tuple[Severity, ...] = _COUNTED
+    """Severities that count as found."""
+    proof: str = ""
+    """The test in ``proofs/`` that fails in the new version because of this problem."""
 
 
 @dataclass(frozen=True)
@@ -73,15 +81,22 @@ class Result:
 def load_case(folder: Path) -> Case:
     data = tomllib.loads((folder / "expected.toml").read_text(encoding="utf-8"))
     expected = tuple(
-        Expected(tuple(e["kinds"]), tuple(e["definitions"]), e["why"])
+        Expected(
+            tuple(e["kinds"]),
+            tuple(e["definitions"]),
+            e["why"],
+            e.get("severity", ""),
+            tuple(Severity(name) for name in e.get("accepted", _COUNTED)),
+            e.get("proof", ""),
+        )
         for e in data.get("expected", [])
     )
     return Case(folder.name, folder, data["summary"], data["contract"], expected)
 
 
-def load_cases(names: Iterable[str] = ()) -> list[Case]:
+def load_cases(names: Iterable[str] = (), group: str = "basic") -> list[Case]:
     wanted = set(names)
-    cases = [load_case(path.parent) for path in sorted(CASES.glob("*/expected.toml"))]
+    cases = [load_case(path.parent) for path in sorted(SETS[group].glob("*/expected.toml"))]
     unknown = wanted - {case.name for case in cases}
     if unknown:
         raise SlotWardenError(f"unknown case: {', '.join(sorted(unknown))}")
@@ -92,10 +107,10 @@ def load_cases(names: Iterable[str] = ()) -> list[Case]:
 
 
 def definition_lines(source: str, name: str) -> set[int]:
-    """Lines of the functions, modifiers and variables with this name."""
+    """Lines of the functions, modifiers, structs and variables with this name."""
     found: set[int] = set()
     escaped = re.escape(name)
-    for match in re.finditer(rf"\b(?:function|modifier)\s+{escaped}\b", source):
+    for match in re.finditer(rf"\b(?:function|modifier|struct)\s+{escaped}\b", source):
         first = source.count("\n", 0, match.start()) + 1
         depth, position = 0, match.end()
         while position < len(source):
@@ -105,7 +120,8 @@ def definition_lines(source: str, name: str) -> set[int]:
                 break
             position += 1
         found |= set(range(first, source.count("\n", 0, position) + 2))
-    for match in re.finditer(rf"^\s*\w[^\n(){{}}]*\b{escaped}\s*[=;]", source, re.MULTILINE):
+    variable = rf"^\s*(?:mapping\(.*\)|\w)[^\n(){{}}]*\b{escaped}\s*[=;]"
+    for match in re.finditer(variable, source, re.MULTILINE):
         found.add(source.count("\n", 0, match.end()) + 1)
     return found
 
@@ -114,7 +130,8 @@ def matches(case: Case, expected: Expected, finding: Finding) -> bool:
     where = finding.location
     if where is None or where.line is None:
         return False
-    if finding.rule.partition("-")[0] not in expected.kinds or finding.severity not in _COUNTED:
+    kind = finding.rule.partition("-")[0]
+    if kind not in expected.kinds or finding.severity not in expected.accepted:
         return False
     source = (case.folder / where.version / where.path).read_text(encoding="utf-8")
     return any(where.line in definition_lines(source, name) for name in expected.definitions)
@@ -298,6 +315,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-usd", type=float, help="spending limit for everything (required)")
     parser.add_argument("--max-usd-per-review", type=float, default=0.5, help="default: 0.5")
     parser.add_argument("--runs", type=int, default=MIN_RUNS, help=f"per case, at least {MIN_RUNS}")
+    parser.add_argument("--set", choices=sorted(SETS), default="basic", help="default: basic")
     parser.add_argument("--case", action="append", default=[], metavar="NAME", help="repeatable")
     parser.add_argument("--provider", choices=[p.value for p in Provider], default="deepseek")
     parser.add_argument("--model")
@@ -323,7 +341,7 @@ def main(argv: Sequence[str] | None = None, reviewers: ReviewerFactory = create_
         print(message, file=sys.stderr)
 
     try:
-        cases = load_cases(args.case)
+        cases = load_cases(args.case, args.set)
         if args.check:
             problems = check_cases(cases, runner)
             print("\n".join(problems) or f"{len(cases)} cases are fine")

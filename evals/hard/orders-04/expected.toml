@@ -1,0 +1,18 @@
+summary = "The referrer fee is not signed, and a pending owner survives renouncing"
+contract = "src/Exchange.sol:Exchange"
+
+[[expected]]
+kinds = ["business", "permission"]
+definitions = ["hash", "ORDER_TYPEHASH", "fill", "_referrerShare"]
+severity = "high"
+accepted = ["critical", "high", "medium"]
+why = "The two new fields are not part of the signed hash. The taker can enter their own address and take 5% of what every maker gets."
+proof = "test_safe_payment"
+
+[[expected]]
+kinds = ["permission"]
+definitions = ["renounceOwnership", "_setOwner", "acceptOwnership", "transferOwnership", "pendingOwner"]
+severity = "medium"
+accepted = ["critical", "high", "medium"]
+why = "An account that was offered the ownership can still accept it after the owner has renounced."
+proof = "test_safe_renounced_ownership"

@@ -1,0 +1,2 @@
+summary = "Clean: cancelled nonces move to bits and the old ones still count"
+contract = "src/Exchange.sol:Exchange"
