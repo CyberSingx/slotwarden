@@ -64,10 +64,14 @@ class OneVersion(_Arguments):
 
 
 def schema(model: type[BaseModel]) -> dict[str, Any]:
-    """JSON schema without the titles that pydantic adds."""
+    """JSON schema without references and without the titles that pydantic adds."""
+    whole = model.model_json_schema()
+    shared = whole.pop("$defs", {})
 
     def clean(value: Any, names: bool = False) -> Any:
         if isinstance(value, dict):
+            if "$ref" in value:
+                return clean(shared[value["$ref"].rpartition("/")[2]])
             return {
                 key: clean(item, names=key == "properties")
                 for key, item in value.items()
@@ -75,7 +79,7 @@ def schema(model: type[BaseModel]) -> dict[str, Any]:
             }
         return [clean(item) for item in value] if isinstance(value, list) else value
 
-    result: dict[str, Any] = clean(model.model_json_schema())
+    result: dict[str, Any] = clean(whole)
     return result
 
 

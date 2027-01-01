@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from slotwarden.ai.model import AssistantMessage, Completion, Stop, ToolCall, Usage
 from slotwarden.config import Limits
 from slotwarden.errors import SandboxError
 from slotwarden.foundry import CompilationUnit, build_project
@@ -133,3 +134,25 @@ class GitRepo:
 @pytest.fixture
 def git_repo(tmp_path: Path) -> GitRepo:
     return GitRepo(tmp_path / "repo")
+
+
+def answer(*calls, text="", stop=None, model="fake"):
+    """What a model says: ``("tool", {...})`` for each call."""
+    listed = tuple(ToolCall(f"c{n}", name, args) for n, (name, args) in enumerate(calls))
+    stop = stop or (Stop.TOOLS if listed else Stop.END)
+    return Completion(AssistantMessage(text, listed), stop, Usage(100, 0, 0, 10), model)
+
+
+class ScriptedModel:
+    """Gives the prepared answers in order and keeps the requests."""
+
+    def __init__(self, *answers):
+        self.answers = list(answers)
+        self.requests = []
+
+    def complete(self, request):
+        self.requests.append(request)
+        item = self.answers.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item

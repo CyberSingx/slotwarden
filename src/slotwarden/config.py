@@ -104,6 +104,8 @@ class Ai(_Model):
     """Hard limit for one audit."""
     context_tokens: int = Field(default=40_000, ge=1000, le=500_000)
     """How much code the first message may hold. The model can read the rest with its tools."""
+    max_steps: int = Field(default=30, ge=2, le=200)
+    """How often the model may answer before it has to submit its review."""
     prices: Prices | None = None
     """Needed for a model whose prices SlotWarden does not know."""
 

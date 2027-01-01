@@ -10,7 +10,7 @@ import hashlib
 from collections.abc import Iterable
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 
 class Severity(StrEnum):
@@ -39,6 +39,9 @@ class Verdict(StrEnum):
     BLOCK = "block upgrade"
     NEEDS_CONFIRMATION = "needs human confirmation"
     NO_BLOCKING_ISSUE = "no blocking issue found"
+
+
+AI_SOURCE = "ai review"
 
 
 class CheckStatus(StrEnum):
@@ -84,6 +87,12 @@ class Finding(_Model):
     source: str = "slotwarden"
     preexisting: bool = False
     """The old version has the same issue. This does not lower the severity."""
+
+    @model_validator(mode="after")
+    def _a_model_proves_nothing(self) -> Finding:
+        if self.source == AI_SOURCE and self.evidence is not Evidence.NEEDS_CONFIRMATION:
+            raise ValueError("a finding of a language model always needs confirmation")
+        return self
 
     @computed_field  # type: ignore[prop-decorator]
     @property
