@@ -1,0 +1,2 @@
+summary = "Clean: only the delegate that an account named can claim for it"
+contract = "src/Claims.sol:Claims"

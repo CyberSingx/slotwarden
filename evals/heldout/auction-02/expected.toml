@@ -1,0 +1,2 @@
+summary = "Clean: the leader pays only the difference and gets no credit"
+contract = "src/Auctions.sol:Auctions"

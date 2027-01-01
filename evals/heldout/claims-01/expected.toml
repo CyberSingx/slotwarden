@@ -1,0 +1,10 @@
+summary = "One round can be claimed several times in one call"
+contract = "src/Claims.sol:Claims"
+
+[[expected]]
+kinds = ["business"]
+definitions = ["claimMany", "_check", "_pay"]
+severity = "critical"
+accepted = ["critical", "high", "medium"]
+why = "All claims are checked before the first one is recorded. With the same round twice in the list an account is paid twice, and others in the round get nothing."
+proof = "test_safe_one_claim_per_round"

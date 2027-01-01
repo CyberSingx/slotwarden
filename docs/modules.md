@@ -176,3 +176,13 @@ and depends only on modules listed above it.
 - **Main files:** `src/slotwarden/guide.py`, `src/slotwarden/ai/review.py`, `src/slotwarden/models.py`,
   `src/slotwarden/report.py`
 - **Status:** done, measured with one DeepSeek model
+
+## 25. Held-out evaluation cases
+
+- **Purpose:** eight new features of a payment stream, a treasury, an auction and a claim list, each once
+  right and once wrong, with the same notes. Pairs show whether a review can tell the two apart
+  ([Rajan](https://arxiv.org/abs/2602.17875)). Written after the prompts of the split flow were final; every
+  planted problem is proven by a Foundry test that the right version passes.
+- **Depends on:** 17, 18.
+- **Main files:** `evals/heldout/`, `evals/heldout-proofs/`, `tests/test_heldout_cases.py`
+- **Status:** done

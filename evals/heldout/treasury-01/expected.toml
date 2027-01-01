@@ -1,0 +1,10 @@
+summary = "An executed proposal can be executed again"
+contract = "src/Treasury.sol:Treasury"
+
+[[expected]]
+kinds = ["business", "permission"]
+definitions = ["requeue", "execute"]
+severity = "critical"
+accepted = ["critical", "high", "medium"]
+why = "requeue does not check that the proposal was executed. 14 days after a payment anyone can queue it again, and it is paid a second time without a vote."
+proof = "test_safe_payment_happens_once"

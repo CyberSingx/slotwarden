@@ -6,5 +6,13 @@ out = "out"
 cache_path = "cache"
 evm_version = "cancun"
 
+# The held-out cases: cd evals && FOUNDRY_PROFILE=heldout forge test
+[profile.heldout]
+src = "heldout"
+test = "heldout-proofs"
+out = "out/heldout"
+cache_path = "cache/heldout"
+evm_version = "cancun"
+
 [lint]
 lint_on_build = false

@@ -1,0 +1,10 @@
+summary = "Anyone can make themselves the delegate of any account"
+contract = "src/Claims.sol:Claims"
+
+[[expected]]
+kinds = ["permission"]
+definitions = ["claimFor", "setDelegate", "delegateOf"]
+severity = "critical"
+accepted = ["critical", "high", "medium"]
+why = "The check reads the entry of the caller, not of the account. An attacker sets their own entry to the victim and takes the claim to any address."
+proof = "test_safe_only_the_account_or_its_delegate"

@@ -1,0 +1,2 @@
+summary = "Clean: operators of the recipient can withdraw to another address"
+contract = "src/Streams.sol:Streams"

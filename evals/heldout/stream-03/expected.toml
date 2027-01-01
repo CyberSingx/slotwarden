@@ -1,0 +1,2 @@
+summary = "Clean: a longer stream needs a larger deposit and keeps its rate"
+contract = "src/Streams.sol:Streams"

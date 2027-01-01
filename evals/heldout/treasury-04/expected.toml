@@ -1,0 +1,2 @@
+summary = "Clean: an expired proposal can be queued again, but not an executed one"
+contract = "src/Treasury.sol:Treasury"

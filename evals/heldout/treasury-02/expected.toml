@@ -1,0 +1,2 @@
+summary = "Clean: the quorum in basis points is rounded up and stays a majority"
+contract = "src/Treasury.sol:Treasury"

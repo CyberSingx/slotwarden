@@ -1,0 +1,10 @@
+summary = "A bidder who raises their own bid is paid back as if they were outbid"
+contract = "src/Auctions.sol:Auctions"
+
+[[expected]]
+kinds = ["business"]
+definitions = ["bid", "withdrawCredit"]
+severity = "critical"
+accepted = ["critical", "high", "medium"]
+why = "The leader pays only the difference and also gets a credit for the previous bid. The credit is paid with the money of other bidders."
+proof = "test_safe_raise_is_paid"

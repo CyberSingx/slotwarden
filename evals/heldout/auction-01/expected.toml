@@ -1,0 +1,2 @@
+summary = "Clean: a bid below the reserve is credited to the bidder"
+contract = "src/Auctions.sol:Auctions"

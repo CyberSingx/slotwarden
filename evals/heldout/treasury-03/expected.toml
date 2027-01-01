@@ -1,0 +1,10 @@
+summary = "The quorum is rounded down"
+contract = "src/Treasury.sol:Treasury"
+
+[[expected]]
+kinds = ["business", "permission"]
+definitions = ["quorum", "QUORUM_BPS", "approve"]
+severity = "critical"
+accepted = ["critical", "high", "medium"]
+why = "51% of 3 guardians is rounded down to 1. One guardian can approve everything, where two were needed."
+proof = "test_safe_majority"

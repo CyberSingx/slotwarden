@@ -34,7 +34,7 @@ from slotwarden.errors import SlotWardenError
 from slotwarden.models import AI_SOURCE, AiRun, Finding, Report, Severity
 
 HERE = Path(__file__).parent
-SETS = {"basic": HERE / "cases", "hard": HERE / "hard"}
+SETS = {"basic": HERE / "cases", "hard": HERE / "hard", "heldout": HERE / "heldout"}
 MIN_RUNS = 3
 _COUNTED = (Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM)
 

@@ -1,0 +1,10 @@
+summary = "A longer stream takes back what is already earned"
+contract = "src/Streams.sol:Streams"
+
+[[expected]]
+kinds = ["business"]
+definitions = ["extend", "earned", "available", "cancel"]
+severity = "high"
+accepted = ["critical", "high", "medium"]
+why = "The deposit stays the same but is spread over more time, so earned() goes down. The sender extends the stream, cancels it, and gets money back that the recipient had earned."
+proof = "test_safe_earned_stays"

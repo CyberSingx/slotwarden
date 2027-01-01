@@ -1,0 +1,2 @@
+summary = "Clean: each round is recorded before the next one is checked"
+contract = "src/Claims.sol:Claims"

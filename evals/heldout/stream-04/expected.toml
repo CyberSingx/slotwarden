@@ -1,0 +1,10 @@
+summary = "The sender can withdraw what the recipient has earned"
+contract = "src/Streams.sol:Streams"
+
+[[expected]]
+kinds = ["permission"]
+definitions = ["withdrawTo", "_isParty", "_actsFor"]
+severity = "critical"
+accepted = ["critical", "high", "medium"]
+why = "withdrawTo uses the check of cancel, which also accepts the sender and their operators. The sender takes everything that the recipient has earned."
+proof = "test_safe_only_the_recipient_withdraws"

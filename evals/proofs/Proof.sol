@@ -6,6 +6,8 @@ interface Vm {
     function warp(uint256 time) external;
     function sign(uint256 key, bytes32 digest) external pure returns (uint8 v, bytes32 r, bytes32 s);
     function addr(uint256 key) external pure returns (address);
+    function load(address target, bytes32 slot) external view returns (bytes32);
+    function deal(address account, uint256 balance) external;
     function getCode(string calldata artifact) external view returns (bytes memory);
 }
 
@@ -80,11 +82,16 @@ abstract contract Proof {
     Proxy internal proxy;
 
     constructor(string memory name, string memory version_, string memory contract_) {
-        folder = string.concat("hard/", name, "/");
+        folder = string.concat(_set(), "/", name, "/");
         version = version_;
         source = string.concat("/src/", contract_, ".sol:", contract_);
         vm.warp(1_800_000_000);
         proxy = new Proxy(_create("old"));
+    }
+
+    /// The folder with the cases.
+    function _set() internal pure virtual returns (string memory) {
+        return "hard";
     }
 
     function _upgrade() internal {

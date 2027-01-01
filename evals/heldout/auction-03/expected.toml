@@ -1,0 +1,10 @@
+summary = "A bid below the reserve is not paid back"
+contract = "src/Auctions.sol:Auctions"
+
+[[expected]]
+kinds = ["business"]
+definitions = ["settle", "createWithReserve", "withdrawCredit"]
+severity = "high"
+accepted = ["critical", "high", "medium"]
+why = "If the reserve is not reached, the lot goes back to the seller, but nobody credits the highest bidder. Their bid stays in the contract forever."
+proof = "test_safe_bid_comes_back"
