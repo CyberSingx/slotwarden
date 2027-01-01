@@ -2,6 +2,7 @@ import json
 import re
 
 import pytest
+import record
 import report
 import run as evaluation
 
@@ -84,3 +85,33 @@ def test_two_prompts_of_one_model_can_be_compared(tmp_path):
     # Three runs and two runs cannot share this table.
     path.write_text(path.read_text().replace("table: guides", "table: stability"))
     assert report.main([str(path)]) == 1
+
+
+def test_the_table_about_dismissals_is_computed_from_the_saved_results(tmp_path):
+    """The flow that dismissed suspicions does not exist any more, but its results do."""
+    names = " ".join(str(p) for p in RESULTS if "heldout" in p.name)
+    path = tmp_path / "report.md"
+    path.write_text(f"<!-- results: {names} -->\n<!-- table: losses -->\n<!-- end -->\n")
+    assert report.main([str(path)]) == 0
+    text = path.read_text()
+    assert "deepseek-flash, single flow | deepseek-flash, split flow" in text
+    assert "| Missed: suspected, then dismissed | 0 | 0 | 0 |" in text
+
+
+def test_the_record_comes_from_the_saved_results():
+    assert record.main(["--check"]) == 0
+
+
+def test_every_finding_of_the_held_out_cases_was_read():
+    read = record.read_findings()
+    paths = [p for p in RESULTS if "heldout" in p.name]
+    assert {name for name, _, _ in read} == {p.stem for p in paths}
+    for path in paths:
+        seen: dict[str, int] = {}
+        for review in json.loads(path.read_text())["reviews"]:
+            number = seen[review["case"]] = seen.get(review["case"], 0) + 1
+            rows = read.get((path.stem, number, review["case"]), [])
+            titles = [r["text"] for r in rows if r["type"] == "finding"]
+            assert titles == [f["title"] for f in review["findings"]]
+            assert len(rows) - len(titles) == len(review["ai"]["dismissed"])
+            assert all(r["read_by_ai"] and r["reason"] for r in rows)

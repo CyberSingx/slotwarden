@@ -185,6 +185,9 @@ python evals/run.py --set heldout --max-usd 30 --output heldout.json
 All but the first make real, paid calls: every case three times, with at most 0.50 USD per review
 and never more than `--max-usd`. They print the detection rate, the false positive rate and the cost.
 
+[`evals/data`](evals/data/summary.md) has one line for every review that was ever measured for a report.
+Where a report says that findings were read, an AI assistant did it, not an independent human auditor.
+
 ## How it treats your code
 
 The audited repository is only read, through git objects; nothing is checked out or changed. Its
@@ -229,6 +232,8 @@ The evaluation uses an idea from this paper.
 - Rajan, [Recall Without Discrimination: Multi-Agent LLM Vulnerability Detectors on Paired
   Code](https://arxiv.org/abs/2602.17875), 2026: test with pairs of vulnerable and fixed code. The
   held-out cases are such pairs, written for this project.
+
+Papers whose ideas were tried and not kept are named in [the history](docs/evaluation-history.md).
 
 ## Licence
 

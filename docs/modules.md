@@ -177,6 +177,13 @@ and depends only on modules listed above it.
   `src/slotwarden/report.py`
 - **Status:** done, measured with one DeepSeek model
 
+## 21 to 24. Split flow (removed)
+
+- **What it was:** a search that lists suspicions (21), a separate check of each (22), both behind one option (23), and a list
+  of risky changes made by a program (24).
+- **Status:** removed. 26 showed more false alarms at three times the cost. The numbers 21 to 24 are not used again, because the
+  data record refers to module numbers.
+
 ## 25. Held-out evaluation cases
 
 - **Purpose:** eight new features of a payment stream, a treasury, an auction and a claim list, each once
@@ -185,4 +192,14 @@ and depends only on modules listed above it.
   planted problem is proven by a Foundry test that the right version passes.
 - **Depends on:** 17, 18.
 - **Main files:** `evals/heldout/`, `evals/heldout-proofs/`, `tests/test_heldout_cases.py`
-- **Status:** done
+- **Status:** done, results in 26
+
+## 26. Measurement of the split flow
+
+- **Purpose:** the single flow against the split flow, with and without the list of changes, on the held-out
+  cases, with every finding and dismissal read by an AI assistant. Also a record of all measured reviews and of what was tried
+  before, including what did not help.
+- **Depends on:** 19, 25.
+- **Main files:** `docs/evaluation/2027-01-01-split-flow.md`, `docs/evaluation-history.md`, `evals/record.py`,
+  `evals/data/`, `evals/results/`
+- **Status:** done; the split flow raised more false alarms and was removed

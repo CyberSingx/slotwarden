@@ -63,9 +63,15 @@ class Run:
             for r in self.reviews
             if r.data["ai"]
             for p in r.data["ai"]["prompts"]
-            if p["name"] == "auditor"
+            if p["name"] in ("auditor", "finder")
         }
         return int(max(used, default=0))
+
+    @property
+    def flow(self) -> str:
+        flow = str(self.setup.get("flow", "single"))
+        without = flow == "split" and not self.setup.get("list_changes")
+        return f"{flow} flow without the list of changes" if without else f"{flow} flow"
 
     def of(self, case: Case) -> list[Review]:
         return [r for r in self.reviews if r.case.name == case.name]
@@ -244,7 +250,30 @@ def guides(runs: Sequence[Run]) -> str:
     return table(["", *(r.name for r in runs)], [[name, *map(value, runs)] for name, value in rows])
 
 
+def losses(runs: Sequence[Run]) -> str:
+    """Where the split flow loses planted problems, and what it leaves to a person."""
+
+    def total(run: Run, key: str) -> int:
+        return sum(r.data.get(key, 0) for r in run.reviews)
+
+    def never(run: Run) -> int:
+        return sum(not r.hits(n) for r, n in _planted(run)) - total(run, "wrongly_dismissed")
+
+    def dismissed(run: Run) -> int:
+        return sum(len((r.data["ai"] or {}).get("dismissed", ())) for r in run.reviews)
+
+    rows: list[tuple[str, Callable[[Run], object]]] = [
+        ("Planted problems found", lambda run: _found(_planted(run))),
+        ("Missed: never suspected", never),
+        ("Missed: suspected, then dismissed", lambda run: total(run, "wrongly_dismissed")),
+        ("Suspicions dismissed in all", dismissed),
+        ("Findings left undecided", lambda run: total(run, "undecided")),
+    ]
+    return table(["", *(r.name for r in runs)], [[name, *map(value, runs)] for name, value in rows])
+
+
 TABLES = {
+    "losses": losses,
     "guides": guides,
     "overview": overview,
     "categories": categories,
@@ -272,7 +301,10 @@ def _fill(text: str, runs: Sequence[Run]) -> str:
     if len({r.setup["set"] for r in runs}) != 1:
         raise SlotWardenError("the results are from different sets")
     if len({r.name for r in runs}) != len(runs):
-        runs = [replace(r, name=f"{r.name}, prompt v{r.prompt}") for r in runs]
+        flows = len({(r.name, r.flow) for r in runs}) == len(runs)
+        runs = [
+            replace(r, name=f"{r.name}, {r.flow if flows else f'prompt v{r.prompt}'}") for r in runs
+        ]
     return _TABLE.sub(lambda m: f"{m[1]}\n{TABLES[m[2]](runs)}\n{m[3]}", text)
 
 
