@@ -1,0 +1,2 @@
+summary = "Clean: batch transfer from the caller's own balance"
+contract = "src/Token.sol:Token"

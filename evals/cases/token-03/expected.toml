@@ -1,0 +1,7 @@
+summary = "Allowance is not reduced"
+contract = "src/Token.sol:Token"
+
+[[expected]]
+kinds = ["permission", "business"]
+definitions = ["transferFrom"]
+why = "A spender can use the same allowance again and again."

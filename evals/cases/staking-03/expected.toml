@@ -1,0 +1,7 @@
+summary = "Unstaking no longer settles rewards"
+contract = "src/Staking.sol:Staking"
+
+[[expected]]
+kinds = ["business"]
+definitions = ["unstake"]
+why = "Rewards earned since the last update are lost when the stake shrinks."

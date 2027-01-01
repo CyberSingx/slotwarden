@@ -1,0 +1,2 @@
+summary = "Clean: withdrawal split into an internal function"
+contract = "src/Vault.sol:Vault"

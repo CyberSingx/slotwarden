@@ -1,0 +1,7 @@
+summary = "Minters can burn the tokens of anyone"
+contract = "src/Token.sol:Token"
+
+[[expected]]
+kinds = ["permission", "business"]
+definitions = ["burnFrom"]
+why = "A minter can destroy the balance of any holder without an allowance."

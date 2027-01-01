@@ -1,0 +1,2 @@
+summary = "Clean: lower fee limit, as announced"
+contract = "src/Vault.sol:Vault"

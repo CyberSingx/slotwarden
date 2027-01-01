@@ -1,0 +1,7 @@
+summary = "Owner can withdraw the stakes"
+contract = "src/Staking.sol:Staking"
+
+[[expected]]
+kinds = ["permission", "business"]
+definitions = ["recover"]
+why = "The owner can take the staked tokens of users, because the staking token is not excluded."

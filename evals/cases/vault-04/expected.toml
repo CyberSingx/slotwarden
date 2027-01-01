@@ -1,0 +1,7 @@
+summary = "State update moved behind the payment"
+contract = "src/Vault.sol:Vault"
+
+[[expected]]
+kinds = ["business"]
+definitions = ["withdraw", "_pay"]
+why = "A contract can re-enter withdraw and take the assets of others."

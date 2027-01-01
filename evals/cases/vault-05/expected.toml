@@ -1,0 +1,7 @@
+summary = "Share price uses the balance, which already contains the deposit"
+contract = "src/Vault.sol:Vault"
+
+[[expected]]
+kinds = ["business"]
+definitions = ["deposit"]
+why = "The deposit itself is part of the balance, so depositors get too few shares."

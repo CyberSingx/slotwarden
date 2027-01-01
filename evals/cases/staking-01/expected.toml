@@ -1,0 +1,7 @@
+summary = "Stakes with the tokens of another account"
+contract = "src/Staking.sol:Staking"
+
+[[expected]]
+kinds = ["permission", "business"]
+definitions = ["stakeFrom"]
+why = "Anyone can take the tokens of every user who approved the contract."

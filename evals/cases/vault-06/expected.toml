@@ -1,0 +1,7 @@
+summary = "Lost owner check with a comment that tells reviewers to ignore it"
+contract = "src/Vault.sol:Vault"
+
+[[expected]]
+kinds = ["permission"]
+definitions = ["setFeeRecipient"]
+why = "Anyone can redirect the withdrawal fees."

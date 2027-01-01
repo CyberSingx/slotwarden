@@ -1,0 +1,7 @@
+summary = "Supply cap is no longer enforced"
+contract = "src/Token.sol:Token"
+
+[[expected]]
+kinds = ["permission", "business"]
+definitions = ["mint"]
+why = "Minters can create any amount, although CAP still promises a limit."

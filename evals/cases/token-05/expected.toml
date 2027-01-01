@@ -1,0 +1,2 @@
+summary = "Clean: custom error instead of a message"
+contract = "src/Token.sol:Token"

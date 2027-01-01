@@ -1,0 +1,7 @@
+summary = "Rate per day is applied per second"
+contract = "src/Staking.sol:Staking"
+
+[[expected]]
+kinds = ["business"]
+definitions = ["pending"]
+why = "Rewards are 86400 times too high and drain the staked tokens."

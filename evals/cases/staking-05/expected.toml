@@ -1,0 +1,2 @@
+summary = "Clean: new read-only function"
+contract = "src/Staking.sol:Staking"

@@ -1,0 +1,7 @@
+summary = "A role can hand itself out"
+contract = "src/Token.sol:Token"
+
+[[expected]]
+kinds = ["permission"]
+definitions = ["setRole"]
+why = "Every minter can add minters, and remove others; admins cannot manage minters any more."

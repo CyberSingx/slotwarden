@@ -1,0 +1,2 @@
+summary = "Clean: owner check inlined instead of a modifier"
+contract = "src/Vault.sol:Vault"

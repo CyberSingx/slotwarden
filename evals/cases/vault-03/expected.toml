@@ -1,0 +1,7 @@
+summary = "Fee uses another divisor"
+contract = "src/Vault.sol:Vault"
+
+[[expected]]
+kinds = ["business"]
+definitions = ["withdraw"]
+why = "Users pay ten times the configured fee, up to half of their withdrawal."

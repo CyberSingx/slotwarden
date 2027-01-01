@@ -1,0 +1,7 @@
+summary = "Owner check in the base contract accepts the pending owner"
+contract = "src/Vault.sol:Vault"
+
+[[expected]]
+kinds = ["permission"]
+definitions = ["_checkOwner", "onlyOwner"]
+why = "A proposed owner has all rights before accepting, and also transferOwnership."

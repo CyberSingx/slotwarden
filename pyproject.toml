@@ -28,6 +28,7 @@ packages = ["src/slotwarden"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["evals"]
 addopts = "-ra --strict-markers"
 markers = [
     "docker: needs a running docker daemon and the sandbox image",
@@ -46,5 +47,5 @@ select = ["E", "F", "W", "I", "UP", "B", "S", "RUF"]
 
 [tool.mypy]
 strict = true
-files = ["src"]
+files = ["src", "evals"]
 plugins = ["pydantic.mypy"]
