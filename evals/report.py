@@ -16,7 +16,7 @@ import re
 import sys
 from collections import Counter
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import median
 from typing import Any
@@ -24,7 +24,7 @@ from typing import Any
 from run import SETS, Case, fingerprint, load_cases, matches
 
 from slotwarden.errors import SlotWardenError
-from slotwarden.models import Finding, Severity
+from slotwarden.models import Finding, ReviewGuide, Severity
 
 _RESULTS = re.compile(r"<!-- results: (.+?) -->")
 _TABLE = re.compile(r"(<!-- table: ([\w-]+) -->\n).*?(<!-- end -->)", re.DOTALL)
@@ -53,10 +53,19 @@ class Review:
 class Run:
     setup: dict[str, Any]
     reviews: tuple[Review, ...]
+    name: str
 
     @property
-    def name(self) -> str:
-        return str(self.setup["model"])
+    def prompt(self) -> int:
+        """Version of the main prompt."""
+        used = {
+            p["version"]
+            for r in self.reviews
+            if r.data["ai"]
+            for p in r.data["ai"]["prompts"]
+            if p["name"] == "auditor"
+        }
+        return int(max(used, default=0))
 
     def of(self, case: Case) -> list[Review]:
         return [r for r in self.reviews if r.case.name == case.name]
@@ -76,7 +85,7 @@ def load(path: Path) -> Run:
         )
         for r in data["reviews"]
     )
-    return Run(setup, reviews)
+    return Run(setup, reviews, str(setup["model"]))
 
 
 def _without_id(finding: dict[str, Any]) -> dict[str, Any]:
@@ -147,6 +156,8 @@ def stability(runs: Sequence[Run]) -> str:
         return Counter(found.values())
 
     times = runs[0].setup["runs"]
+    if any(run.setup["runs"] != times for run in runs):
+        raise SlotWardenError("this table needs the same number of runs")
     return table(
         ["Problems found in", *(r.name for r in runs)],
         [[f"{n} of {times} runs", *(counts(run)[n] for run in runs)] for n in range(times, -1, -1)],
@@ -211,7 +222,30 @@ def others(runs: Sequence[Run]) -> str:
     )
 
 
+def guides(runs: Sequence[Run]) -> str:
+    def given(run: Run) -> list[ReviewGuide]:
+        return [f.guide for r in run.reviews for f in r.findings if f.guide]
+
+    def missing(run: Run) -> int:
+        steps = sum(bool(step.problem) for g in given(run) for step in g.path)
+        return steps + sum(bool(p.problem) for g in given(run) for p in g.preconditions)
+
+    rows: list[tuple[str, Callable[[Run], object]]] = [
+        ("Findings with a guide", lambda run: len(given(run))),
+        ("Guides with every part", lambda run: sum(not g.missing for g in given(run))),
+        ("Steps", lambda run: sum(len(g.path) for g in given(run))),
+        ("Preconditions", lambda run: sum(len(g.preconditions) for g in given(run))),
+        (
+            "Preconditions marked as an assumption",
+            lambda run: sum(not p.shown for g in given(run) for p in g.preconditions),
+        ),
+        ("Steps or preconditions with a place or function that does not exist", missing),
+    ]
+    return table(["", *(r.name for r in runs)], [[name, *map(value, runs)] for name, value in rows])
+
+
 TABLES = {
+    "guides": guides,
     "overview": overview,
     "categories": categories,
     "stability": stability,
@@ -235,8 +269,10 @@ def fill(path: Path) -> str:
 
 
 def _fill(text: str, runs: Sequence[Run]) -> str:
-    if len({(r.setup["set"], r.setup["runs"]) for r in runs}) != 1:
-        raise SlotWardenError("the results are from different sets or numbers of runs")
+    if len({r.setup["set"] for r in runs}) != 1:
+        raise SlotWardenError("the results are from different sets")
+    if len({r.name for r in runs}) != len(runs):
+        runs = [replace(r, name=f"{r.name}, prompt v{r.prompt}") for r in runs]
     return _TABLE.sub(lambda m: f"{m[1]}\n{TABLES[m[2]](runs)}\n{m[3]}", text)
 
 

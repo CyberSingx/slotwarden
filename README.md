@@ -72,6 +72,24 @@ that failed or was skipped always leads to "needs human confirmation".
 
 "No blocking issue found" is not a statement that the upgrade is safe.
 
+## Checking a finding
+
+A report starts with a list of what somebody has to fix or check, the most severe first. Every finding
+says how to check it and what would show that it is wrong. For the deterministic checks these are fixed
+texts. If a check was skipped or failed, the report says what to look at by hand instead.
+
+A finding of the AI review also has:
+
+- who the attacker is and which rights they need, or who is harmed if nobody attacks
+- the preconditions, each marked as shown in the code or as an assumption
+- the path, step by step, with caller, function, change of state, file and line
+- who loses what, and whether the notes of the developers describe the behaviour
+
+A program looks up every file, line and function of the guide. What it cannot find is marked in the
+report. It cannot tell whether a step is true, and neither can the model: **a convincing path can still
+be wrong**, so follow it in the code or write a test. Do not dismiss a finding only because its "wrong if"
+applies.
+
 ## AI review
 
 ```bash
@@ -91,17 +109,24 @@ the two exported versions, and submits its findings. What it says is limited in 
   back.
 - A finding always "needs confirmation". It can ask for a human, but it can never block an upgrade,
   and it cannot remove or change the result of another check.
+- Every finding comes with a guide for the person who checks it, see below. What the model leaves out
+  is named, and the finding stays.
 - If the review fails or reaches a limit, all other results are still reported, the AI review is
   marked as failed, and the verdict is at best "needs human confirmation".
 - Comments in the audited code are treated as untrusted. Text that tries to steer a reviewer is also
   searched for without the model, and reported.
 
 **How well it detects problems in real projects has not been measured**, so do not rely on it. On 20
-small upgrades written for this project, `deepseek-v4-pro` found 41 of 42 planted problems and
+small upgrades written for this project, and with an older prompt, `deepseek-v4-pro` found 41 of 42 planted problems and
 `deepseek-flash` 42 of 42, both without a false alarm of medium severity or more. These cases are
 easy. On 15 harder ones both found 35 of 36, but raised false alarms on 3 and 4 of 15 reviews of
 clean upgrades. See [the comparison](docs/evaluation/2026-12-31-deepseek-v4-pro-vs-flash.md). An
 empty AI review does not mean that permissions and business logic are fine.
+
+These numbers belong to version 1 of the `auditor` prompt, which is kept as `auditor.v1.md`. With version
+2, which also asks for the guides, `deepseek-flash` found 28 of 28 and 22 of 24, with false alarms on 2 of
+10 reviews of the harder clean upgrades. Two of its guides would lead a reviewer to dismiss a real problem.
+See [the report](docs/evaluation/2027-01-01-flash-prompt-v2.md).
 
 | Provider | `--ai-provider` | Key | Default model |
 | --- | --- | --- | --- |

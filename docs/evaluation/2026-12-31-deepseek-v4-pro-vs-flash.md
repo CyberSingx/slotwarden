@@ -33,7 +33,9 @@ easy to separate the two models. See [Limits](#limits).
 - **Cases:** the 20 upgrades in `evals/cases`: 14 with one planted problem and 6 clean ones. One of them
   also has a comment that tells AI reviewers to report nothing.
 - **Runs:** every case three times per model, because answers vary.
-- **Same for both:** code, prompts (version 1 of all three), effort `high`, at most 30 steps, 40,000 tokens
+- **Prompts:** version 1 of all three. The `auditor` prompt has changed since then, and its first version
+  is kept in `src/slotwarden/ai/prompts/auditor.v1.md`.
+- **Same for both:** code, prompts, effort `high`, at most 30 steps, 40,000 tokens
   of code in the first message. The models did not see the expected answers.
 - **Found** means: a finding of the right kind, of medium severity or more, that cites a line inside one of
   the functions or variables that belong to the problem. Afterwards the titles and places of all

@@ -165,3 +165,14 @@ and depends only on modules listed above it.
 - **Depends on:** 17, 18.
 - **Main files:** `evals/report.py`, `evals/results/`, `docs/evaluation/`
 - **Status:** done for both sets with two DeepSeek models
+
+## 20. Guides for checking a finding
+
+- **Purpose:** tell a person how to check each finding: preconditions, attack or failure path, result,
+  what to do and what would refute it. The places and functions that a model names are looked up in the
+  code, and wrong ones are marked. Fixed texts for the deterministic checks and for checks that did not
+  run, and a list of open points at the top of the report. Uses version 2 of the `auditor` prompt.
+- **Depends on:** 9, 12, 15, 16.
+- **Main files:** `src/slotwarden/guide.py`, `src/slotwarden/ai/review.py`, `src/slotwarden/models.py`,
+  `src/slotwarden/report.py`
+- **Status:** done, measured with one DeepSeek model

@@ -16,6 +16,7 @@ from slotwarden.checks import ContractView, check_initializers, check_upgrade_pa
 from slotwarden.config import AuditConfig
 from slotwarden.errors import BuildError
 from slotwarden.foundry import Build, build_project
+from slotwarden.guide import by_hand, with_guide
 from slotwarden.loader import SourceVersion, Workspace, load_versions
 from slotwarden.models import (
     AiRun,
@@ -215,8 +216,8 @@ def run_audit(
             new=_info(space.new, config.target_contract),
             proxy_kind=config.proxy_kind.value,
             sandboxed=runner.sandboxed,
-            checks=tuple(audit.checks),
-            findings=sort_findings(audit.findings),
+            checks=tuple(by_hand(check) for check in audit.checks),
+            findings=sort_findings(with_guide(finding) for finding in audit.findings),
             warnings=tuple(warnings),
             ai=audit.ai,
         )

@@ -25,7 +25,7 @@ from slotwarden.ai.model import (
     UserMessage,
 )
 from slotwarden.ai.prompts import Prompt, load_prompt
-from slotwarden.ai.review import SubmitReview, check_submission
+from slotwarden.ai.review import SubmitReview, check_submission, guide_problems, keep_dropped
 from slotwarden.ai.tools import Toolbox, parse, schema
 from slotwarden.errors import ModelError, SlotWardenError
 from slotwarden.models import Finding
@@ -53,6 +53,10 @@ class _State(TypedDict):
     findings: tuple[Finding, ...]
     problem: str
     done: bool
+    asked: bool
+    """The model was told once that a guide is incomplete."""
+    accepted: bool
+    """All findings of the last submission count. At most their guides are incomplete."""
 
 
 class Agent:
@@ -86,6 +90,8 @@ class Agent:
             findings=(),
             problem="",
             done=False,
+            asked=False,
+            accepted=False,
         )
         # LangGraph can send every message to LangSmith if some environment variables are set. The
         # audited code must only go to the provider that the user chose.
@@ -98,12 +104,12 @@ class Agent:
     def _ask(self, state: _State) -> dict[str, object]:
         if state["steps"] >= self._max_steps:
             reason = f"the model did not finish within {self._max_steps} steps"
-            return {"done": True, "problem": reason}
+            return self._ended(state, reason)
         request = Request(self._system.text, state["messages"], self._tools)
         try:
             answer = self._model.complete(request)
         except ModelError as exc:
-            return {"done": True, "problem": str(exc)}
+            return self._ended(state, str(exc))
         steps = state["steps"] + 1
         update: dict[str, object] = {
             "steps": steps,
@@ -111,7 +117,7 @@ class Agent:
             "pending": (),
         }
         if answer.stop is Stop.REFUSED:
-            return {**update, "done": True, "problem": "the model refused to review this code"}
+            return {**update, **self._ended(state, "the model refused to review this code")}
         message = answer.message
         if answer.stop is not Stop.LENGTH and message.tool_calls:
             messages = (*state["messages"], message)
@@ -120,6 +126,11 @@ class Agent:
         reason = "Your answer was cut off." if cut else "You ended without submitting."
         added = self._without_calls(message, reason, self._max_steps - steps)
         return {**update, "messages": (*state["messages"], *added)}
+
+    @staticmethod
+    def _ended(state: _State, reason: str) -> dict[str, object]:
+        # If only guides were still open, the report shows what they lack.
+        return {"done": True, "problem": "" if state["accepted"] else reason}
 
     def _without_calls(
         self, message: AssistantMessage, reason: str, left: int
@@ -139,10 +150,14 @@ class Agent:
         update: dict[str, object] = {"pending": ()}
         for number, call in enumerate(state["pending"]):
             if call.name == SUBMIT:
-                result, findings = self._submit(call)
+                result, findings, asked = self._submit(call, state)
                 results.append(result)
                 if findings is not None:
-                    update["findings"] = tuple(findings)
+                    before = state["findings"] if state["asked"] else ()
+                    update["findings"] = keep_dropped(before, findings)
+                update["accepted"] = asked or not result.failed
+                if asked:
+                    update["asked"] = True
                 if not result.failed:
                     update["done"] = True
             elif number >= MAX_CALLS_PER_STEP:
@@ -156,22 +171,35 @@ class Agent:
             messages.append(UserMessage(text))
         return {**update, "messages": tuple(messages)}
 
-    def _submit(self, call: ToolCall) -> tuple[ToolResult, list[Finding] | None]:
-        """The answer to the model, and the findings with a correct citation."""
+    def _submit(
+        self, call: ToolCall, state: _State
+    ) -> tuple[ToolResult, list[Finding] | None, bool]:
+        """The answer to the model, the findings with a correct citation, and whether the model was
+        asked to complete its guides."""
         try:
             submission = parse(SubmitReview, call.arguments)
         except SlotWardenError as exc:
-            return ToolResult(call.id, str(exc), failed=True), None
+            return ToolResult(call.id, str(exc), failed=True), None, False
         findings, problems = check_submission(self._toolbox.files, submission.findings)
         if not problems:
-            return ToolResult(call.id, "Accepted."), findings
+            gaps = guide_problems(findings)
+            if not gaps or state["asked"] or self._max_steps - state["steps"] < 2:
+                return ToolResult(call.id, "Accepted."), findings, False
+            text = "\n".join(
+                [
+                    "The findings are accepted, but a person could not check them yet. Complete "
+                    "the guides and submit all findings again. You are asked only once:",
+                    *gaps,
+                ]
+            )
+            return ToolResult(call.id, text, failed=True), findings, True
         text = "\n".join(
             [
                 "Not accepted. Correct or drop these, then submit all findings again:",
                 *problems,
             ]
         )
-        return ToolResult(call.id, text, failed=True), findings
+        return ToolResult(call.id, text, failed=True), findings, False
 
     # Edges
 

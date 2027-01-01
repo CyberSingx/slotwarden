@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Iterable
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
@@ -75,6 +76,50 @@ class StorageChange(_Model):
     consequence: str
 
 
+class Precondition(_Model):
+    """Something that has to be true for a finding to matter."""
+
+    text: str
+    shown: bool
+    """The code shows it. Otherwise it is an assumption that a person has to check."""
+    location: Location | None = None
+    problem: str = ""
+    """Why the cited place does not exist."""
+
+
+class GuideStep(_Model):
+    actor: str
+    function: str
+    """Empty if the step happens outside the project."""
+    action: str
+    location: Location | None = None
+    problem: str = ""
+    """What a program could not find in the code."""
+
+
+class ReviewGuide(_Model):
+    """Helps a person to decide whether a finding is right.
+
+    Findings of SlotWarden's own checks and of external tools only have ``checks`` and
+    ``refuted_if``, from fixed texts. The rest is what a language model claims.
+    """
+
+    kind: Literal["", "attack", "failure"] = ""
+    """An attack has an attacker. A failure happens in normal use, for example lost funds."""
+    actor: str = ""
+    rights: str = ""
+    preconditions: tuple[Precondition, ...] = ()
+    path: tuple[GuideStep, ...] = ()
+    result: str = ""
+    checks: tuple[str, ...] = ()
+    refuted_if: str = ""
+    intended: Literal["", "yes", "no", "not mentioned"] = ""
+    """Whether the developer's notes describe the behaviour as intended, says the model."""
+    question: str = ""
+    missing: tuple[str, ...] = ()
+    """Parts that the model did not give."""
+
+
 class Finding(_Model):
     rule: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
     title: str
@@ -87,6 +132,7 @@ class Finding(_Model):
     source: str = "slotwarden"
     preexisting: bool = False
     """The old version has the same issue. This does not lower the severity."""
+    guide: ReviewGuide | None = None
 
     @model_validator(mode="after")
     def _a_model_proves_nothing(self) -> Finding:
@@ -126,6 +172,8 @@ class CheckResult(_Model):
     name: str
     status: CheckStatus
     detail: str = ""
+    by_hand: tuple[str, ...] = ()
+    """What a person should look at instead, if the check did not run."""
 
     @property
     def is_gap(self) -> bool:
@@ -182,6 +230,13 @@ class Report(_Model):
         if unresolved or not self.checks or any(check.is_gap for check in self.checks):
             return Verdict.NEEDS_CONFIRMATION
         return Verdict.NO_BLOCKING_ISSUE
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def to_do(self) -> tuple[str, ...]:
+        """Ids of the findings that somebody has to look at, the most severe first."""
+        open_points = [f for f in self.findings if f.blocking or f.needs_confirmation]
+        return tuple(f.id for f in sorted(open_points, key=lambda f: f.severity.rank))
 
 
 def sort_findings(findings: Iterable[Finding]) -> tuple[Finding, ...]:

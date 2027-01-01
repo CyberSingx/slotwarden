@@ -136,6 +136,32 @@ def git_repo(tmp_path: Path) -> GitRepo:
     return GitRepo(tmp_path / "repo")
 
 
+def guide(path, line, function):
+    """A complete review guide, as a model should give it."""
+    place = {"version": "new", "path": path, "line": line}
+    return {
+        "kind": "attack",
+        "actor": "Any account",
+        "rights": "none",
+        "preconditions": [
+            {"text": "The function has no check of the caller.", "basis": "code", **place},
+            {"text": "The contract holds assets.", "basis": "assumption"},
+        ],
+        "path": [
+            {
+                "actor": "attacker",
+                "function": function,
+                "action": "passes its own address, which the contract accepts",
+                **place,
+            }
+        ],
+        "result": "The attacker has the assets, and the contract has none.",
+        "how_to_check": ["Call the function as a stranger in a test.", "Read the balance."],
+        "refuted_if": "The call of a stranger reverts.",
+        "intended": "not mentioned",
+    }
+
+
 def answer(*calls, text="", stop=None, model="fake"):
     """What a model says: ``("tool", {...})`` for each call."""
     listed = tuple(ToolCall(f"c{n}", name, args) for n, (name, args) in enumerate(calls))

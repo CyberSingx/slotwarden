@@ -9,6 +9,7 @@ from conftest import (
     ScriptedModel,
     answer,
     compile_sources,
+    guide,
     needs_docker,
     needs_solc,
 )
@@ -48,6 +49,7 @@ FINDING = {
     "impact": "Any account calls sweep with its own address and receives the whole balance.",
     "recommendation": "Put the check back.",
     "question": "Is sweep meant to be public?",
+    "guide": guide("src/V.sol", 6, "V.sweep(address payable)"),
 }
 PRICES = Prices(input=1, cached_input=1, output=1)
 
@@ -90,7 +92,7 @@ def test_a_review_records_how_it_was_made(material, tmp_path):
     ready = reviewer(submit(FINDING), notes="We only changed comments.")
     outcome = run_review(load_config(None, options(tmp_path)), ready, material)
     assert outcome.check.status is CheckStatus.COMPLETED
-    assert outcome.findings[0].recommendation.endswith("Is sweep meant to be public?")
+    assert outcome.findings[0].guide.question == "Is sweep meant to be public?"
     assert outcome.run.model == "fake-model"
     assert outcome.run.answered_by == ("fake",)
     assert [p.name for p in outcome.run.prompts] == ["auditor", "reminder", "task"]
@@ -181,6 +183,10 @@ def test_the_whole_command_with_a_fake_model(upgrade, monkeypatch, capsys):
     (finding,) = [f for f in report["findings"] if f["source"] == "ai review"]
     assert finding["severity"] == "critical"
     assert finding["evidence"] == "needs confirmation"
+    assert not finding["guide"]["missing"]
+    assert finding["guide"]["path"][0]["location"]["line"] == 6
+    assert finding["guide"]["path"][0]["problem"] == ""
+    assert finding["id"] in report["to_do"]
     assert report["ai"]["model"] == "fake-model"
 
     monkeypatch.setattr(
@@ -189,6 +195,7 @@ def test_the_whole_command_with_a_fake_model(upgrade, monkeypatch, capsys):
     assert cli.main(arguments(upgrade, "--ai")) == 10
     text = capsys.readouterr().out
     assert "| ai review | **failed** | incomplete: limit |" in text
+    assert "Instead of ai review, check by hand:" in text
     assert "| storage layout | completed |" in text
     assert "## AI review" in text
 

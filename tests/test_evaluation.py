@@ -2,7 +2,7 @@ import json
 
 import pytest
 import run as evaluation
-from conftest import ScriptedModel, answer, needs_docker
+from conftest import ScriptedModel, answer, guide, needs_docker
 
 from slotwarden.ai.agent import SUBMIT
 from slotwarden.ai.model import Usage
@@ -40,6 +40,7 @@ GOOD = {
     "quote": "function setFeeRecipient(address recipient) external {",
     "impact": "Any account calls setFeeRecipient and receives all later fees.",
     "recommendation": "Put onlyOwner back.",
+    "guide": guide("src/Vault.sol", 60, "setFeeRecipient"),
 }
 
 

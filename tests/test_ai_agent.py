@@ -2,7 +2,7 @@ import http.server
 import threading
 
 import pytest
-from conftest import ScriptedModel, answer, compile_sources, needs_solc
+from conftest import ScriptedModel, answer, compile_sources, guide, needs_solc
 from pydantic import ValidationError
 
 from slotwarden.ai.agent import SUBMIT, Agent
@@ -38,6 +38,7 @@ FINDING = {
     "quote": "function sweep(address payable to) external {",
     "impact": "Any account calls sweep with its own address and receives the whole balance.",
     "recommendation": "Put onlyOwner back.",
+    "guide": guide("src/V.sol", 6, "sweep"),
 }
 
 

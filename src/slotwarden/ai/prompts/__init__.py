@@ -1,7 +1,8 @@
 """Prompts, one Markdown file each.
 
 A file starts with its version between two ``+++`` lines. The version has to grow whenever the
-text changes; ``tests/test_prompts.py`` checks that. Reports name the version and the hash, so that
+text changes; ``tests/test_prompts.py`` checks that. An older version that published results were
+made with stays here as ``name.v1.md``. Reports name the version and the hash, so that
 two results can be compared only when they come from the same prompts.
 """
 
@@ -45,8 +46,10 @@ def parse_prompt(name: str, content: str) -> Prompt:
     return Prompt(name, version, text.strip(), digest)
 
 
-def load_prompt(name: str) -> Prompt:
+def load_prompt(name: str, version: int | None = None) -> Prompt:
+    """The current version, or an older one that was kept."""
     if name not in NAMES:
         raise ValueError(f"unknown prompt: {name}")
-    file = resources.files(__name__).joinpath(f"{name}.md")
+    suffix = "" if version is None else f".v{version:d}"
+    file = resources.files(__name__).joinpath(f"{name}{suffix}.md")
     return parse_prompt(name, file.read_text(encoding="utf-8"))

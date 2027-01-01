@@ -73,3 +73,14 @@ def test_new_results_can_be_loaded(tmp_path):
     assert run.setup["usd_per_million_tokens"]["output"] == 1.2
     assert report.overview([run])
     assert report.costs([run])
+
+
+def test_two_prompts_of_one_model_can_be_compared(tmp_path):
+    names = " ".join(str(p) for p in RESULTS if "hard-flash" in p.name)
+    path = tmp_path / "report.md"
+    path.write_text(f"<!-- results: {names} -->\n<!-- table: guides -->\n<!-- end -->\n")
+    assert report.main([str(path)]) == 0
+    assert "deepseek-flash, prompt v1 | deepseek-flash, prompt v2" in path.read_text()
+    # Three runs and two runs cannot share this table.
+    path.write_text(path.read_text().replace("table: guides", "table: stability"))
+    assert report.main([str(path)]) == 1
