@@ -96,7 +96,11 @@ the two exported versions, and submits its findings. What it says is limited in 
 - Comments in the audited code are treated as untrusted. Text that tries to steer a reviewer is also
   searched for without the model, and reported.
 
-**How well it detects problems in real projects has not been measured**, so do not rely on it. An
+**How well it detects problems in real projects has not been measured**, so do not rely on it. On 20
+small upgrades written for this project, `deepseek-v4-pro` found 41 of 42 planted problems and
+`deepseek-flash` 42 of 42, both without a false alarm of medium severity or more. These cases are
+easy. On 15 harder ones both found 35 of 36, but raised false alarms on 3 and 4 of 15 reviews of
+clean upgrades. See [the comparison](docs/evaluation/2026-12-31-deepseek-v4-pro-vs-flash.md). An
 empty AI review does not mean that permissions and business logic are fine.
 
 | Provider | `--ai-provider` | Key | Default model |

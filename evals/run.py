@@ -11,18 +11,22 @@ versions and the notes. ``expected.toml`` is never copied to where the model can
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 
+from slotwarden.ai.pricing import model_name, prices_for
 from slotwarden.ai.run import Reviewer, create_reviewer
 from slotwarden.audit import RunnerFactory, run_audit, runner_factory
 from slotwarden.config import Ai, AuditConfig, Provider, load_config
@@ -74,6 +78,9 @@ class Result:
     wrong: list[str] = field(default_factory=list)
     """Findings of medium severity or more that match no planted problem."""
     problem: str = ""
+    findings: list[Finding] = field(default_factory=list)
+    """Everything the model reported."""
+    seconds: float = 0.0
     cost_usd: float = 0.0
     ai: AiRun | None = None
 
@@ -154,6 +161,7 @@ def score(case: Case, report: Report) -> Result:
             and f.rule != "text-addressed-to-reviewer"
         ],
         problem=problem,
+        findings=findings,
         ai=report.ai,
     )
 
@@ -189,6 +197,43 @@ def summarize(results: Sequence[Result]) -> dict[str, object]:
         "cost_usd": round(cost, 4),
         "cost_per_review_usd": round(cost / len(results), 4) if results else None,
     }
+
+
+def fingerprint(group: str) -> str:
+    """Changes when any file of the set changes, so that results are only compared if they match."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in SETS[group].rglob("*") if p.is_file()):
+        digest.update(path.relative_to(SETS[group]).as_posix().encode() + b"\0")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def to_json(
+    group: str, ai: Ai, runs: int, results: Sequence[Result], summary: dict[str, object]
+) -> str:
+    """Everything that ``report.py`` needs. Contains no key and no local path."""
+    prices = prices_for(ai)
+    setup = {
+        "date": datetime.now(UTC).date().isoformat(),
+        "set": group,
+        "cases_sha256": fingerprint(group),
+        "runs": runs,
+        "provider": ai.provider.value,
+        "model": model_name(ai),
+        "effort": ai.effort,
+        "max_steps": ai.max_steps,
+        "context_tokens": ai.context_tokens,
+        "usd_per_million_tokens": prices.model_dump(mode="json"),
+    }
+    reviews = [
+        {
+            **asdict(r),
+            "findings": [f.model_dump(mode="json") for f in r.findings],
+            "ai": r.ai.model_dump(mode="json") if r.ai else None,
+        }
+        for r in results
+    ]
+    return json.dumps({"setup": setup, "summary": summary, "reviews": reviews}, indent=1) + "\n"
 
 
 # Running
@@ -266,12 +311,14 @@ def evaluate(
                     return results, f"the next review could pass the limit of {max_usd:.2f} USD"
                 config = configuration(case, folders[case.name], ai)
                 reviewer = reviewers(config, case.notes)
+                start = time.monotonic()
                 try:
                     report = run_audit(config, runner(config), _quiet, reviewer)
                 finally:
                     spent += reviewer.budget.spent
                 result = score(case, report)
                 result.cost_usd = reviewer.budget.spent
+                result.seconds = round(time.monotonic() - start, 1)
                 if result.problem and not result.cost_usd:
                     return results, f"the model cannot be used: {result.problem}"
                 results.append(result)
@@ -356,11 +403,8 @@ def main(argv: Sequence[str] | None = None, reviewers: ReviewerFactory = create_
     summary |= {"missing_reviews": missing, "stopped": stopped}
     print(json.dumps(summary, indent=2))
     if args.output:
-        details = [
-            {**asdict(r), "ai": r.ai.model_dump(mode="json") if r.ai else None} for r in results
-        ]
-        text = json.dumps({"summary": summary, "reviews": details}, indent=2)
-        args.output.write_text(text + "\n", encoding="utf-8")
+        text = to_json(args.set, ai, args.runs, results, summary)
+        args.output.write_text(text, encoding="utf-8")
     return 1 if missing else 0
 
 

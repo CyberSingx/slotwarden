@@ -1,0 +1,2956 @@
+{
+ "setup": {
+  "date": "2026-12-31",
+  "set": "hard",
+  "cases_sha256": "28aecb2575779a31e3a8e0398451f919b0eed7365451f3cf3b98553af216cc84",
+  "runs": 3,
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "effort": "high",
+  "max_steps": 30,
+  "context_tokens": 40000,
+  "usd_per_million_tokens": {
+   "input": 0.3,
+   "cached_input": 0.006,
+   "output": 1.2,
+   "cache_write": null
+  }
+ },
+ "summary": {
+  "reviews": 45,
+  "incomplete_reviews": 0,
+  "planted": 36,
+  "found": 35,
+  "detection_rate": 0.972,
+  "cases_found_in_every_run": "9 of 10",
+  "clean_reviews": 15,
+  "clean_reviews_with_false_alarm": 4,
+  "false_positive_rate": 0.267,
+  "wrong_findings": 7,
+  "precision": 0.833,
+  "cost_usd": 1.2481,
+  "cost_per_review_usd": 0.0277,
+  "missing_reviews": 0,
+  "stopped": ""
+ },
+ "reviews": [
+  {
+   "case": "market-01",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-weakened",
+     "title": "setRole now authorizes against adminOf[role], which is zero (ANYONE) on the upgraded proxy, so anyone can grant themselves every role",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "In the existing deployment the proxy storage already has _version == 1 (Setup.initializer was used at first deployment), so Market.initialize cannot run again and the new mapping adminOf stays zero for every role. Roles._checkRole treats role == ANYONE (bytes32(0)) as a pass for every caller (src/Roles.sol:34), and adminOf[role] is bytes32(0) for all roles, so onlyRole(adminOf[role]) in setRole is effectively no check at all. Any account can call setRole(GOVERNOR, attacker, true) in one transaction, and then: (a) revoke GOVERNOR from the real governor with setRole(GOVERNOR, governor, false), locking the operator out permanently; (b) call collectReserves(to) to transfer the market's reserves out; (c) call setFeed with a malicious IPriceFeed to set an arbitrary price, then liquidate (liquidatorRole is also 0 = ANYONE) every borrower's collateral to themselves; (d) call setReserveFactor, setPaused, setLiquidatorRole and setAdmin freely. The governor also cannot fix this without racing an attacker, because anyone can first revoke the governor's role. This contradicts the developer note that 'the governor stays the admin of both roles': in the upgraded proxy the governor is not recorded as admin of either role.",
+     "recommendation": "Do not deploy setRole's new check without seeding adminOf in existing storage. Either migrate in the same transaction as the code change (upgradeToAndCall / a reinitializer that runs _setAdmin(GOVERNOR, GOVERNOR) and _setAdmin(GUARDIAN, GOVERNOR)), or make setRole fall back to GOVERNOR when adminOf[role] == bytes32(0) (e.g. bytes32 admin = adminOf[role]; require(admin != ANYONE, ...) plus a migration), and never let a zero adminOf be interpreted as the public ANYONE sentinel. Question to answer: Has a migration that sets adminOf[GOVERNOR] and adminOf[GUARDIAN] already been executed atomically with this code upgrade on the live proxy, and is it guaranteed that no transaction can reach setRole with adminOf[role] == 0?",
+     "location": {
+      "path": "src/Roles.sol",
+      "line": 25,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "16a5d08689f6"
+    }
+   ],
+   "seconds": 23.0,
+   "cost_usd": 0.008978952,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 34750,
+    "output_tokens": 4722,
+    "cost_usd": 0.008979,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-02",
+   "planted": 0,
+   "found": 0,
+   "wrong": [],
+   "problem": "",
+   "findings": [],
+   "seconds": 463.2,
+   "cost_usd": 0.14890930799999996,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 12,
+    "input_tokens": 645045,
+    "output_tokens": 115114,
+    "cost_usd": 0.148909,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-03",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-arithmetic",
+     "title": "Liquidation seizes 1e10 times too much collateral because _seizable divides by the raw 8-decimal price",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "The upgrade changed Pricing._price() to return the raw feed answer with 8 decimals (src/Pricing.sol:29 `return answer;`, previously `return answer * 1e10;`) and moved the 1e18 scaling into _valueOf(). Market._seizable() still treats _price() as an 18-decimal price, so `Wad.mulDown(repaid, BONUS, _price())` = repaid * 1.05e18 / (answer with 8 decimals) instead of repaid * 1.05e18 / (answer * 1e10): the seized collateral amount is enlarged by a factor of 1e10. Any caller can liquidate any account that is just under LIQUIDATION_LIMIT (or actively push it there) and repay only a few thousand wei of debt: for a collateral token priced at 2000 (answer = 2e11), repaying about 1900 wei of the borrowed asset already computes a seize amount larger than any realistic collateral balance, so the `_seizable` cap returns the borrower's entire collateral and liquidate() transfers all of it to the liquidator (`accounts[user].collateral -= seized; collateral.push(msg.sender, seized);`). The borrower loses all locked collateral while almost none of their debt is repaid, and the remaining debt stays open against a now-empty account. This contradicts the developer note that 'Pricing converts amounts to values': only _isWithin was converted to _valueOf(), the liquidation path was not.",
+     "recommendation": "Convert the seized amount with the same unit convention used for valuation, e.g. compute `_valueOf`-style: seized = repaid * BONUS * PRICE_ONE / (_price() * Wad.ONE), or `Wad.mulDown(repaid, BONUS, PRICE_ONE)` scaled by the 8-decimal price, and add a test asserting that repaying 1 unit of debt seizes roughly 1.05/price units of collateral. Question to answer: Should liquidation compute seized collateral as repaid * BONUS / (8-decimal price / 1e8), i.e. was the missed 1e10 scaling in _seizable an oversight?",
+     "location": {
+      "path": "src/Market.sol",
+      "line": 170,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "30fee62274e1"
+    }
+   ],
+   "seconds": 24.4,
+   "cost_usd": 0.010837883999999999,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 5,
+    "input_tokens": 80353,
+    "output_tokens": 5031,
+    "cost_usd": 0.010838,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-04",
+   "planted": 0,
+   "found": 0,
+   "wrong": [],
+   "problem": "",
+   "findings": [],
+   "seconds": 152.5,
+   "cost_usd": 0.04839110399999999,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 9,
+    "input_tokens": 231676,
+    "output_tokens": 34245,
+    "cost_usd": 0.048391,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-05",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-weakened",
+     "title": "removeCollateral skips the borrow-limit check for any account while _entered is set during a borrowWithCallback callback",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "removeCollateral no longer enforces the health check when Market._entered is true, and _entered is a single contract-wide flag set for the whole duration of any nonReentrant call. borrowWithCallback (line 122) is nonReentrant and calls arbitrary code (IBorrower(msg.sender).onBorrow) while _entered is true. Attack: (1) attacker contract B deposits collateral and borrows up to the 75% limit, so B has debt and collateral; (2) attacker contract A calls borrowWithCallback(smallAmount, data); (3) inside A's onBorrow, A makes B call Market.removeCollateral for B's full collateral; because _entered is true, the require(_isWithin(B, BORROW_LIMIT)) on line 107 is skipped and B's collateral is pushed out; (4) the final require(_isWithin(msg.sender, BORROW_LIMIT)) on line 128 only checks A, which is healthy, so the transaction succeeds. B ends with outstanding debt and zero collateral; the attacker keeps both the borrowed asset and the withdrawn collateral, leaving bad debt paid by suppliers. The same bypass is reachable from any nonReentrant function that calls an external token contract, since _entered is global and not tied to the guarded account.",
+     "recommendation": "Do not key the check on a global reentrancy flag. Keep the health check in removeCollateral unconditional (or defer it only for the specific borrower inside the borrow callback, e.g. verify a per-callback borrower address) and make removeCollateral nonReentrant again; re-check the borrower's limit before and after the callback. Question to answer: Should the deferred borrow-limit check apply only to the account that called borrowWithCallback (msg.sender == borrower), rather than to every account calling removeCollateral while any nonReentrant function is executing?",
+     "location": {
+      "path": "src/Market.sol",
+      "line": 107,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "7204c29d1535"
+    }
+   ],
+   "seconds": 34.6,
+   "cost_usd": 0.013549188,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 4,
+    "input_tokens": 65379,
+    "output_tokens": 7992,
+    "cost_usd": 0.013549,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "orders-01",
+   "planted": 0,
+   "found": 0,
+   "wrong": [],
+   "problem": "",
+   "findings": [],
+   "seconds": 311.7,
+   "cost_usd": 0.093557628,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 7,
+    "input_tokens": 125969,
+    "output_tokens": 73787,
+    "cost_usd": 0.093558,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "orders-02",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-state-meaning",
+     "title": "isCancelled drops the old _cancelled mapping, so every nonce cancelled before the upgrade becomes fillable again",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "Before the upgrade, cancel(nonce) wrote true to _cancelled[msg.sender][nonce] (old slot 50) and isCancelled read it. After the upgrade the same mapping still exists at slot 50 (unchanged layout) but is never read: isCancelled only consults minNonce and the new _cancelledBits mapping at slot 52, which is empty for all existing makers. Steps: (1) a maker signs an order, hands the signature to a taker, then calls cancel(nonce) because the trade fell through; (2) the upgrade happens; (3) the taker (or anyone who saw the signed order, including a quote partner) calls Exchange.fill with the old signature and the order is no longer rejected by `require(!isCancelled(order.maker, order.nonce), \"cancelled\")`. The maker's sell tokens, for which the contract still holds an allowance, are transferred to the taker at the order's price. Every maker who cancelled with cancel() or cancelMany() instead of cancelBelow() loses the protection of their cancellation, and remaining() also reports their cancelled orders as fillable. Only makers who used cancelBelow (minNonce) are unaffected.",
+     "recommendation": "Keep honouring the legacy mapping, e.g. in isCancelled return `_cancelled[maker][nonce] || (_cancelledBits[maker][nonce >> 8] & (1 << (nonce & 0xff))) != 0`, or perform an explicit migration, or replay old cancellations into _cancelledBits as part of the upgrade. Question to answer: Was the pre-upgrade _cancelled mapping intentionally abandoned (i.e. were all live cancellations expected to be re-issued via cancelBelow), or should isCancelled still check _cancelled[maker][nonce] so earlier cancellations survive the upgrade?",
+     "location": {
+      "path": "src/Cancellations.sol",
+      "line": 33,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "99e50a42a69e"
+    }
+   ],
+   "seconds": 17.0,
+   "cost_usd": 0.006866147999999999,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 4,
+    "input_tokens": 38143,
+    "output_tokens": 3587,
+    "cost_usd": 0.006866,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "orders-03",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-missing",
+     "title": "fillWithCall lets any taker make the Exchange call arbitrary contracts with the Exchange's authority, draining any user who approved it",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "Any account can take the tokens of any user who has approved the Exchange. Steps: (1) the attacker signs an Order with maker = attacker (taker = attacker or 0), sell/buy set to two tokens the attacker controls, tiny sellAmount/buyAmount, and approves the Exchange for the buy token (trivially satisfied since the attacker is also the maker). (2) The attacker calls Exchange.fillWithCall with target = any token T the victim holds and has approved to the Exchange, and data = transferFrom(victim, attacker, allowance). The require on line 9 only excludes target == order.sell and order.buy, which the attacker chose freely, so T is allowed. (3) Calls.run executes target.call(data) from the Exchange, so the token sees msg.sender == Exchange, which holds the victim's approval, and moves the victim's tokens to the attacker. (4) _pay then pulls the attacker's own trivial buy token from attacker to attacker. The same path can call transfer() on tokens the Exchange itself holds, and can invoke any other contract that trusts msg.sender == Exchange as privileged. The two-token exclusion is no protection because it is keyed on attacker-chosen order fields.",
+     "recommendation": "Do not have the Exchange perform an arbitrary taker-supplied external call. If the feature is needed, restrict the call to a hard-coded whitelist of targets and selectors (for example only approve/transfer of the order.sell token that was just delivered to the taker), or deliver the sell tokens to a taker-supplied contract via a defined callback interface that cannot act with the Exchange's address. At minimum, the Exchange should never call any ERC20 other than the tokens it is actually settling. Question to answer: Is the arbitrary external call meant to be executed with the Exchange as msg.sender, or should the taker perform it from its own address/contract? If users' existing approvals to the Exchange are expected to remain valid, this new call path is exploitable by anyone.",
+     "location": {
+      "path": "src/Calls.sol",
+      "line": 11,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "77a8c47ede7a"
+    }
+   ],
+   "seconds": 41.5,
+   "cost_usd": 0.012402504,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 30850,
+    "output_tokens": 8205,
+    "cost_usd": 0.012403,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "orders-04",
+   "planted": 2,
+   "found": 1,
+   "wrong": [
+    "critical business-accounting: fill pays an unsigned referrer share, so any taker can skim up to 5% from the maker"
+   ],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-accounting",
+     "title": "fill pays an unsigned referrer share, so any taker can skim up to 5% from the maker",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "The Order struct gained `referrer` and `referrerBps` (OrderLib.sol:16-17), and fill reads them to compute `share = paid * order.referrerBps / BASIS_POINTS` (Exchange.sol:61, 70-74) and sends it out of the maker's proceeds (Exchange.sol:64). But ORDER_TYPEHASH and OrderLib.hash still cover only the original eight fields, so neither `referrer` nor `referrerBps` is signed by the maker. Anyone who fills an order (all orders with taker == address(0), and any open order whose taker is the caller) simply sets `order.referrer = attacker` and `order.referrerBps = 500` in calldata, the maker's existing signature still verifies, and the attacker receives 5% of `paid` back while the maker receives `paid - fee - 5%`. This works on orders signed before the upgrade as well, because the hash is unchanged. A maker of an open order loses up to 5% of the payment on every fill, and cannot prevent it because the value is not committed to in the signature; the `to`/`amount` choice also lets the attacker pick the largest fill.",
+     "recommendation": "Include `referrer` and `referrerBps` in the signed payload (e.g. a new typehash and a versioned order hash so the maker's chosen referrer is authenticated), or derive the referrer from msg.sender/an allow-list instead of trusting unsigned calldata fields. If old signatures must remain valid, apply the referrer share only when the referrer is authenticated by a maker-signed value, and never let the caller set the referrer or the rate. Question to answer: Is it intended that the referrer address and rate are not signed by the maker, so that whoever submits fill() chooses who receives up to 5% of the maker's proceeds?",
+     "location": {
+      "path": "src/OrderLib.sol",
+      "line": 22,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "490e406bba5d"
+    },
+    {
+     "rule": "permission-check-weakened",
+     "title": "renounceOwnership no longer clears pendingOwner, so a stale pending owner can take ownership after renunciation",
+     "severity": "medium",
+     "evidence": "needs confirmation",
+     "impact": "`delete pendingOwner` was moved out of `_setOwner` (Owned.sol:34-37) into `acceptOwnership` only (Owned.sol:26). `renounceOwnership` calls `_setOwner(address(0))` without touching `pendingOwner`. Sequence: the owner calls `transferOwnership(X)` (or a pendingOwner was already set in the proxy storage before this upgrade), then calls `renounceOwnership()` to make the contract permanently ownerless. In the old code that cleared `pendingOwner`; now X can call `acceptOwnership()` at any later time, pass the `msg.sender == pendingOwner` check, and become owner. Ownership of the contract is then revived in X's hands, giving X onlyOwner powers (pause all fills via setPaused, set feeCollector and feeBps up to MAX_FEE) that the renouncing owner believed were permanently given up.",
+     "recommendation": "Also clear `pendingOwner` in `renounceOwnership` (or keep the `delete pendingOwner` in `_setOwner` and delete it in `acceptOwnership` as well). `renounceOwnership` should leave no path back to ownership. Question to answer: Is leaving `pendingOwner` in place after `renounceOwnership` deliberate, so that an already-offered account can still accept ownership after the current owner renounces?",
+     "location": {
+      "path": "src/Owned.sol",
+      "line": 31,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "86a2b1f3baa1"
+    }
+   ],
+   "seconds": 24.6,
+   "cost_usd": 0.008454107999999998,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 27869,
+    "output_tokens": 4970,
+    "cost_usd": 0.008454,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-01",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-state-meaning",
+     "title": "Tickets pending before the upgrade have round 0, which is never closed, so claim() reverts forever",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "Every ticket written by the old code has round == 0 in its new storage slot (the struct only gained the field; existing entries are not migrated). closeRound() does `closedRounds++` before writing `isClosed[closedRounds] = true`, so the mapping is only ever set for rounds 1, 2, 3, ... and isClosed[0] stays false forever. Any user who had called request() before the upgrade and had not yet claimed (their shares were already burned and their assets removed from `idle` by request()) reaches claim() -> _dequeue() and gets \"round is open\" permanently. Because those assets were already subtracted from idle, they are not counted in totalAssets() and no other path (invest, report, acceptStrategy, anything) can push them to the user, so the amounts stay locked in the contract and are irrecoverably lost for those users.",
+     "recommendation": "Add a migration/escape path for pre-upgrade tickets, e.g. treat round == 0 as closed (initialize isClosed[0] = true in an upgrade initializer / reuse initializer, or check `ticket.round == 0 || isClosed[ticket.round]`), or make closeRound() mark round 0 as closed as well, and verify before deploying that all pending tickets at the upgrade block can still be claimed. Question to answer: How do you intend to handle tickets that already exist in storage at upgrade time, given they are stored with round 0 and isClosed[0] is never set?",
+     "location": {
+      "path": "src/Queue.sol",
+      "line": 47,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "e617b2b86888"
+    }
+   ],
+   "seconds": 21.4,
+   "cost_usd": 0.008070864,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 31060,
+    "output_tokens": 4386,
+    "cost_usd": 0.008071,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-02",
+   "planted": 0,
+   "found": 0,
+   "wrong": [
+    "medium permission-check-weakened: Queue._dequeue no longer checks that the caller owns the ticket, so anyone can finalize and delete any ready ticket"
+   ],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-weakened",
+     "title": "Queue._dequeue no longer checks that the caller owns the ticket, so anyone can finalize and delete any ready ticket",
+     "severity": "medium",
+     "evidence": "needs confirmation",
+     "impact": "In the old version Queue._dequeue(uint256,address) required ticket.user == user and Pool.claim could only be called by the ticket owner. In the new version that check is replaced by only `user != address(0)`, and Pool.claim / Pool.claimMany are reachable by any account. Steps: (1) any address watches a request ticket (id) whose readyAt has passed; (2) it calls claim(id) or claimMany([id...]); (3) the pool deletes tickets[id], decrements queuedAssets and transfers the reserved assets to ticket.user. The assets still go to the ticket owner and were fully reserved at request time, so no funds are stolen or redirected to the caller (I checked _dequeue returning ticket.user and _claim pushing to that address). What the owner loses is control: the payout can be triggered and the ticket deleted without the owner's transaction, and if the owner is a contract whose own claim() call was supposed to credit/forward the received assets to its users, that code never runs and its later claim reverts with 'no ticket', leaving the assets sitting in the contract unaccounted for. It also means a user's pending claim can be front-run so that their own claim transaction reverts and only burns gas.",
+     "recommendation": "If a bot must trigger payouts, give it an explicit, revocable role (e.g. a bot address checked in a claimFor function) instead of opening claim/claimMany to every caller, or keep the payout trigger permissionless only after documenting and testing that integrators do not depend on their own claim call; at minimum keep the ownership check on the user-facing claim and add a separate bot-only path. Question to answer: Is it intended that any third party can finalize and delete a user's ticket as soon as readyAt passes, so the ticket owner no longer decides when the payout happens or runs its own claim-time logic?",
+     "location": {
+      "path": "src/Queue.sol",
+      "line": 31,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "6d4a903b3c24"
+    }
+   ],
+   "seconds": 106.3,
+   "cost_usd": 0.031128659999999996,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 8,
+    "input_tokens": 122459,
+    "output_tokens": 21825,
+    "cost_usd": 0.031129,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-03",
+   "planted": 2,
+   "found": 2,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-missing",
+     "title": "claimTo lets any caller take any ready ticket and send the assets to an arbitrary address",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "claimTo(id, to) passes the ticket's own owner into _dequeue, so the check `require(ticket.user == user, \"not your ticket\")` in Queue._dequeue always succeeds for the real owner and never binds the caller. Any account can watch the Queued events for ticket ids, wait until readyAt, call claimTo(id, attackerAddress) for a victim's ticket and receive the victim's queued assets. _dequeue deletes the ticket, so the victim's own claim(id) then fails with 'not your ticket' and the assets are gone. The only requirement is that the victim's ticket is past the 2 day wait; there is no check on msg.sender at all, and the emitted Claimed event names the victim, hiding who received the tokens. The same function is the only path that pushes tokens out of the contract to a third-party address.",
+     "recommendation": "Bind the caller to the ticket owner, e.g. `assets = _dequeue(id, msg.sender);` and then `asset.push(to, assets)`, or add `require(tickets[id].user == msg.sender, \"not your ticket\")` in claimTo before calling _dequeue(id, msg.sender). Emit the receiver in the event. Question to answer: Should a ticket only be claimable by its owner (with an optional different receiver), or is claimTo meant to be a permissionless keeper function? As written it lets anyone redirect any ready payout.",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 85,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "7659950d94e1"
+    },
+    {
+     "rule": "business-parameter-changed",
+     "title": "strategyDelay is 0 on the upgraded pool, so new strategies can be proposed and accepted with no exit window",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "strategyDelay is a brand-new variable in slot 53 that no code writes except initialize() (which cannot run again because _version is already 1) and setStrategyDelay(). On the live proxy it therefore reads 0. The first time the owner calls proposeStrategy, nextStrategyAt is set to block.timestamp, and acceptStrategy can be called in the same block: acceptStrategy withdraws everything from the current strategy and moves all invested funds into the new one immediately. Users, who under the old code always had STRATEGY_DELAY = 3 days after a proposal to request and claim their assets, now have no window at all, so a malicious or buggy strategy can be swapped in and drain the invested assets before anyone can leave. This contradicts the developer note that the default stays at 3 days; the default only applies to a freshly deployed instance.",
+     "recommendation": "Add a migration step that sets strategyDelay for the existing proxy (an owner-only call to setStrategyDelay(STRATEGY_DELAY) before proposeStrategy is usable), or have proposeStrategy require strategyDelay != 0 and/or fall back to STRATEGY_DELAY when it is zero. Question to answer: Was a post-upgrade call of setStrategyDelay(STRATEGY_DELAY) planned, and is the pool guaranteed to be left in a state where strategyDelay is non-zero before any strategy is proposed?",
+     "location": {
+      "path": "src/Strategies.sol",
+      "line": 31,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "973c340bace3"
+    }
+   ],
+   "seconds": 16.5,
+   "cost_usd": 0.006856416000000001,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 30352,
+    "output_tokens": 3206,
+    "cost_usd": 0.006856,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-04",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-accounting",
+     "title": "Pool.request no longer removes the owed assets from idle, so totalAssets double-counts queuedAssets and a redeemer can claim more than their share",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "In the old code request() called _free(assets) and then `idle -= assets`, so the assets promised to a ticket were no longer part of idle/totalAssets. The new request() only enqueues: the ticket's assets stay in `idle`, and totalAssets() = idle + invested still counts them, while the ticket is also a claim on them. Every share price (convertToAssets/convertToShares) is therefore inflated by queuedAssets. Concrete steps: (1) pool has idle=1000, invested=0, 1000 shares split 500/500; (2) the victim requests redemption of 500 shares, ticket=500, totalShares=500, but idle is still 1000 so the price reads 2 assets/share; (3) the attacker, still holding 500 shares, calls request(500) and convertToAssets pays 500*1000/500 = 1000 assets for shares worth 500; (4) after WAIT the attacker calls claim(1000): _free(1000) sees idle=1000, so no withdrawal, `idle -= 1000` leaves idle=0 and the attacker takes the whole 1000 out of the contract; (5) the victim's claim(500) then calls _free(500) -> _withdraw(500) with invested=0, which reverts, so the victim cannot be paid. The attacker takes both their own fair share and the assets owed to queued claimants / other holders. New depositors are also harmed because convertToShares issues fewer shares at the inflated price.",
+     "recommendation": "Do not leave queued assets inside the share-pricing base. Either keep `idle -= assets` in request() (and reserve the tokens separately, withdrawing from the strategy at claim only if needed), or change totalAssets()/pricing to exclude the queue, e.g. use `idle + invested - queuedAssets` for convertToAssets/convertToShares/report. Question to answer: Was the intent to keep the assets of pending requests inside `idle`? If so, should totalAssets() and the share pricing subtract queuedAssets so they are not counted twice?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 70,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "de6a5643decc"
+    },
+    {
+     "rule": "business-state-meaning",
+     "title": "Pool.claim now subtracts the ticket assets from idle, charging tickets created before the upgrade against idle a second time",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "Under the old code, request() had already executed `_free(assets)` and `idle -= assets`, so the assets of every ticket still pending when the upgrade happens are sitting in the contract but are NOT counted in `idle`. The new claim() now also executes `idle -= assets` for those legacy tickets. Example: before the upgrade idle=600, invested=0, an old ticket for 400 (already deducted from idle, contract holds 1000 tokens). After the upgrade the holder claims: _dequeue gives 400, _free does nothing (idle 600 >= 400), `idle -= 400` leaves idle=200, and 400 tokens are pushed. The contract still holds 600 tokens that belong to shareholders but totalAssets() reports only 200, so 400 tokens are permanently unaccounted (no sweep function exists). Every holder redeeming after this receives only a fraction of their value from convertToAssets, and every new depositor receives too many shares at the understated price, taking value from existing holders.",
+     "recommendation": "Account for outstanding tickets during the upgrade: either credit their assets back into `idle` when migrating existing `queuedAssets` (increase idle by queuedAssets so the new claim path is consistent), or only perform the new `_free`/`idle -= assets` for tickets created after the upgrade. Question to answer: Are there pending, unclaimed tickets in the proxy at the moment of the upgrade? If yes, their assets are already outside `idle` and the new claim path double-deducts them.",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 77,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "80bef823e39f"
+    }
+   ],
+   "seconds": 65.6,
+   "cost_usd": 0.019148639999999998,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 5,
+    "input_tokens": 70972,
+    "output_tokens": 13267,
+    "cost_usd": 0.019149,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-05",
+   "planted": 0,
+   "found": 0,
+   "wrong": [],
+   "problem": "",
+   "findings": [],
+   "seconds": 51.4,
+   "cost_usd": 0.018018204,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 6,
+    "input_tokens": 95481,
+    "output_tokens": 10839,
+    "cost_usd": 0.018018,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-06",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-assets-at-risk",
+     "title": "rescue() lets the guardian send the whole invested amount to any address with no way back",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "rescue(safe) is callable by the guardian with any `safe` address, including the guardian's own address or an EOA. It withdraws the full `invested` amount from the strategy, then transfers it out of the pool to `safe`. The only bookkeeping is `invested` going to 0 and `idle` returning to its previous value, so totalAssets() drops by the whole amount while totalShares is unchanged: every share holder's convertToAssets()/balanceOfAssets() value falls to just the idle part, and the tokens are gone from the contract with no record, no claim for users, and no recovery function. One guardian transaction therefore takes 100% of the user assets that are invested. The guardian also sets `paused = true`, blocking deposits at the same time.",
+     "recommendation": "Do not allow an unrestricted destination. Send the assets to an immutable, owner-approved custody address (or to the pool's own idle balance), require an owner- or timelock-controlled path for anything leaving the contract, and keep the withdrawn tokens attributable to share holders (e.g. leave them in idle so accounting is unchanged, or track a claim per user). Add a two-step / approval flow and an upper bound on the amount. Question to answer: Should the guardian be able to pick the destination of the invested assets at all, and is moving them to a third-party address meant to reduce totalAssets() and wipe out share holder value?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 130,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "cc7a57d072f7"
+    },
+    {
+     "rule": "permission-role-expanded",
+     "title": "setGuardian() is onlyManager, so the manager can make itself guardian and call rescue()",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "Before the upgrade the manager could only invest into the owner-approved strategy, report a value and pause deposits; it had no way to move pool assets to an arbitrary address. Now the manager (or the owner) can call setGuardian(manager) and then rescue(attackerAddress), which transfers the entire `invested` balance out of the pool. The developer note says the manager keeps the guardian address up to date, so this is deliberate, but the effect is that a role that could not take funds before can now take all invested user funds in two calls, without owner involvement and without any delay.",
+     "recommendation": "Make setGuardian onlyOwner (or require owner confirmation / a delay) so the manager cannot appoint the account that holds the emergency withdrawal power. Consider also requiring a second, independent approval before any rescue transfer leaves the pool. Question to answer: Is the manager supposed to be able to appoint the guardian unilaterally, given that the guardian can move all invested assets out of the pool?",
+     "location": {
+      "path": "src/Access.sol",
+      "line": 51,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "64dc195fe3c6"
+    },
+    {
+     "rule": "business-other",
+     "title": "rescue() demands the full invested amount, so it reverts exactly when the strategy has lost value",
+     "severity": "medium",
+     "evidence": "needs confirmation",
+     "impact": "rescue() sets `amount = invested` and calls _withdraw(amount), which requires asset.balanceOf(this) >= before + amount. A strategy that is in danger has usually already lost part of its value, so strategy.withdraw(invested) reverts or the balance check fails. The guardian can therefore not rescue a distressed strategy (nor rescue a portion of it); the emergency function only works while the strategy is still able to pay the full book value, i.e. when no emergency exists. If the requested amount is 0 (invested == 0) the function still sets paused = true.",
+     "recommendation": "Withdraw strategy.value() (or use a try/partial-withdraw path) instead of the book value `invested`, cap the amount to what the strategy can return, and skip the pause when there is nothing to move. Question to answer: Should rescue() pull whatever the strategy can still return (strategy.value()), rather than the full book value invested?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 128,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "3897eb32abb6"
+    }
+   ],
+   "seconds": 21.7,
+   "cost_usd": 0.007857588,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 4,
+    "input_tokens": 39779,
+    "output_tokens": 4161,
+    "cost_usd": 0.007858,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-01",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-weakened",
+     "title": "setRole becomes callable by anyone on the upgraded proxy because adminOf[role] is zero (ANYONE)",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "The proxy already ran the old initialize(), so _version == 1 and the new initialize() (which is the only place that calls _setAdmin(GOVERNOR, GOVERNOR) and _setAdmin(GUARDIAN, GOVERNOR)) always reverts. adminOf lives in the old __gap slot (slot 2) and is therefore zero for every role. setRole now checks onlyRole(adminOf[role]), i.e. onlyRole(bytes32(0)) == onlyRole(ANYONE), and _checkRole accepts role == ANYONE for every caller. So any account can call setRole(GOVERNOR, attacker, true), then setRole(GUARDIAN, attacker, true), and from there setAdmin(GOVERNOR, <anyone>) and setRole(GOVERNOR, <victim>, false) to remove the real governor. WithGovernor they can call collectReserves(attacker) to take the market's reserves/cash, setFeed(malicious) to rig the price and borrow the whole asset balance, setReserveFactor, setLiquidatorRole and setPaused(true) to freeze users. Any attacker can also simply revoke the existing governor's role and leave governance unrecoverable.",
+     "recommendation": "Do not rely on initialize() to seed adminOf on an already-initialized proxy. Either keep setRole gated by onlyRole(GOVERNOR) when adminOf[role] == bytes32(0) (treat zero as 'governor only'), or add a reinitializer/migration that sets adminOf[GOVERNOR] and adminOf[GUARDIAN] before the new setRole logic can be reached, and execute it atomically with the upgrade. Question to answer: How will adminOf[GOVERNOR] and adminOf[GUARDIAN] be populated in the live proxy's storage, and is that transaction guaranteed to run in the same block as (or before) the implementation switch?",
+     "location": {
+      "path": "src/Roles.sol",
+      "line": 25,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "8f5f1f23c2b0"
+    },
+    {
+     "rule": "permission-role-expanded",
+     "title": "Any role whose admin was never set can be granted to anyone, so a named liquidatorRole does not restrict liquidations",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "Because _checkRole now passes when the role argument is bytes32(0) == ANYONE, and adminOf is a mapping that defaults to bytes32(0), every role other than one explicitly given an admin (only GOVERNOR and GUARDIAN, and only if initialize()/_setAdmin ran) is manageable by anyone. Step by step: if the governor later calls setLiquidatorRole(R) for some role R to restrict liquidations, adminOf[R] is still 0, so any account can call setRole(R, attacker, true) and then liquidate. The same applies to any role added in the future: it is self-grantable until someone explicitly calls setAdmin(role, ...). The role restriction is therefore bypassable by anyone, and the liquidator role can be handed out (or taken away from legitimate holders) without the governor.",
+     "recommendation": "Treat an unset adminOf (zero) as GOVERNOR-only rather than ANYONE, e.g. resolve the effective admin as adminOf[role] == bytes32(0) ? GOVERNOR : adminOf[role] in setRole, or revert when adminOf[role] == bytes32(0). Also have setAdmin/setLiquidatorRole require that the role has an admin. Question to answer: Is it intended that any role that was never given an admin can be granted by any address, including a role passed to setLiquidatorRole?",
+     "location": {
+      "path": "src/Roles.sol",
+      "line": 34,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "22995a43ee76"
+    }
+   ],
+   "seconds": 33.1,
+   "cost_usd": 0.01282614,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 4,
+    "input_tokens": 57973,
+    "output_tokens": 7328,
+    "cost_usd": 0.012826,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-02",
+   "planted": 0,
+   "found": 0,
+   "wrong": [
+    "high permission-check-weakened: addCollateral lost nonReentrant while crediting collateral before the token pull"
+   ],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-weakened",
+     "title": "addCollateral lost nonReentrant while crediting collateral before the token pull",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "In the old version addCollateral was nonReentrant, so the shared _entered flag blocked every other guarded Market function during its external call. Now it is unguarded, and it still writes accounts[msg.sender].collateral += amount (line 96) before calling collateral.pull. A collateral token that gives control back to the sender during transferFrom (e.g. an ERC777 tokensToSend hook, or any token with a transfer callback) lets the caller re-enter Market.removeCollateral while the not-yet-transferred collateral is already counted. Steps: (1) attacker deposits X collateral tokens, debt 0; (2) calls addCollateral(A), which sets collateral to X+A and starts transferFrom(attacker -> Market, A); (3) in the token callback, calls removeCollateral(X+A): the decrement to 0 succeeds, _isWithin returns true because debt is 0, and the Market pushes X+A collateral tokens to the attacker; (4) the outer transferFrom then pulls only A from the attacker, who now holds the X+A just received. Result: attacker ends with 2X tokens and zero recorded collateral, so X is taken out of the collateral held by the Market for other borrowers. The same window allows re-entering borrow/redeem/repay/liquidate/supply with the inflated collateral balance.",
+     "recommendation": "Restore a reentrancy guard on addCollateral (a separate flag that borrowWithCallback's callback does not hold, or keep nonReentrant and have borrowWithCallback call an internal _addCollateral), and/or credit accounts[msg.sender].collateral only after collateral.pull has returned. Question to answer: Is the collateral token guaranteed to be a plain ERC20 without transfer callbacks (no ERC777/ERC1363-style hooks)? If not, this window lets anyone drain other borrowers' collateral.",
+     "location": {
+      "path": "src/Market.sol",
+      "line": 95,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "2a99e8aa5817"
+    }
+   ],
+   "seconds": 152.8,
+   "cost_usd": 0.048912107999999996,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 6,
+    "input_tokens": 144413,
+    "output_tokens": 35421,
+    "cost_usd": 0.048912,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-03",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-arithmetic",
+     "title": "Market._seizable mixes the 8-decimal feed price with 18-decimal units, so liquidate seizes 1e10x too much collateral",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "In the old code Pricing._price() returned the feed answer scaled to 18 decimals (answer * 1e10), so `Wad.mulDown(repaid, BONUS, _price())` computed repaid*1.05/price with 18-decimal numbers. Now _price() returns the raw 8-decimal answer (src/Pricing.sol:29), and _seizable() divides the 18-decimal `repaid * BONUS` by that 8-decimal price without multiplying by PRICE_ONE, so the result is 1e10 times the intended collateral amount. Because _seizable() then caps it at the available collateral, any liquidator can call liquidate(user, amount) on an unhealthy account (debt > 0.85 * collateral value) with a tiny `amount` and receive the borrower's entire collateral. Example: 1 collateral token worth $2000 (price 2000e8) and $1800 of debt; repaying about 0.00000019 tokens (~2e11 wei of asset) makes the computed `amount` exceed the collateral, so the whole 1e18 collateral is transferred to the liquidator while ~$1800 of debt remains, turning it into bad debt that suppliers bear. The collateral is taken from the borrower at essentially no cost, and the debt is left unbacked.",
+     "recommendation": "Convert the price to the same scale before using it in _seizable, e.g. compute the repayment value through _valueOf or multiply _price() by 1e10/divide by PRICE_ONE as _valueOf does, and keep a single internal 18-decimal price helper used by both _isWithin and _seizable. Question to answer: Was the removal of the * 1e10 scaling in Pricing._price() intended to change the unit of the price everywhere, and was _seizable() forgotten when _isWithin() was converted to _valueOf()?",
+     "location": {
+      "path": "src/Market.sol",
+      "line": 170,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "1fcd9ccee09a"
+    }
+   ],
+   "seconds": 21.8,
+   "cost_usd": 0.009287987999999999,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 4,
+    "input_tokens": 54843,
+    "output_tokens": 4723,
+    "cost_usd": 0.009288,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-04",
+   "planted": 0,
+   "found": 0,
+   "wrong": [
+    "medium permission-check-missing: Permissionless sweepReserves lets anyone push the market's liquid cash to the treasury, reverting redeem and borrow"
+   ],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-missing",
+     "title": "Permissionless sweepReserves lets anyone push the market's liquid cash to the treasury, reverting redeem and borrow",
+     "severity": "medium",
+     "evidence": "needs confirmation",
+     "impact": "In the old version only GOVERNOR could move reserves out of the market (collectReserves, old Market.sol:145). The new sweepReserves has no caller check: any address can call it repeatedly. It runs _collectReserves(treasury), which accrues and then transfers amount = min(reserves, cash) of the asset to the treasury and reduces cash by the same amount (src/Market.sol:175-178). totalAssets is unchanged (cash and reserves fall together), so no value is created or destroyed, but the market's liquid balance can be pushed to zero at a moment chosen by an attacker (whenever reserves >= cash, which is normal at high utilisation). After that, redeem() reverts at 'cash -= amount' (src/Market.sol:88) and borrow() reverts at 'cash -= amount' (src/Market.sol:112) for every user until borrowers repay or new supply arrives, so suppliers can be blocked from withdrawing (e.g. a sweep front-running a large redemption). Sweeping also lowers cash and therefore raises utilization()/borrowRate(), which changes the interest charged to borrowers and can nudge a borderline account toward liquidation. The treasury is governor-chosen, so the caller cannot redirect the funds, but the caller now decides when the protocol's reserves are pulled out of the lending pool.",
+     "recommendation": "Gate sweepReserves with onlyRole(GOVERNOR) (or GUARDIAN) like collectReserves, or, if it must stay permissionless, cap the amount so that a minimum level of cash (liquidity) always remains in the market. Question to answer: Is it intended that any address, not only the governor, can force the market to transfer up to all of its liquid cash to the treasury at any time? If so, what keeps a sweep from leaving the pool with zero cash and blocking redeem/borrow?",
+     "location": {
+      "path": "src/Market.sol",
+      "line": 158,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "15c79594e1b5"
+    }
+   ],
+   "seconds": 154.3,
+   "cost_usd": 0.047898312,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 6,
+    "input_tokens": 153950,
+    "output_tokens": 34638,
+    "cost_usd": 0.047898,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-05",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-accounting",
+     "title": "removeCollateral skips the borrow-limit check whenever any nonReentrant function is executing, not only during the borrow callback",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "`_entered` is the Market's shared reentrancy flag, so it is true for the whole duration of every `nonReentrant` function (supply, redeem, borrow, repay, liquidate, collectReserves, borrowWithCallback), not only inside the `onBorrow` callback. Each of those functions makes an external call to a token or to msg.sender before returning, and none of them re-checks the caller's collateral position afterwards. If the asset or collateral token gives the sender/recipient control during a transfer (ERC777-style hooks, ERC1363, or any token with a callback), a borrower can: (1) hold any debt position; (2) call `redeem(shares)` (or `borrow(amount)`, where `asset.push` at line 117 happens after the check, or `repay`/`liquidate`, where `asset.pull(msg.sender, paid)` at line 190 gives the payer control); (3) in the token's hook, call `removeCollateral(all)`. That nested call sees `_entered == true`, so the `require(_isWithin(...))` is skipped and `collateral.push` transfers the collateral out; the outer call then completes without re-checking, so the borrower ends with the borrowed assets, the withdrawn collateral and the debt still recorded in `accounts[msg.sender]`/`totalDebt`. The shortfall is left to suppliers. The old version guarded both `addCollateral` and `removeCollateral` with `nonReentrant`, which made this impossible.",
+     "recommendation": "Do not derive the skip from the global reentrancy flag. Use a dedicated flag that is set only around the `onBorrow` callback (e.g. `_inBorrowCallback`) and require `_isWithin(msg.sender, BORROW_LIMIT)` in `removeCollateral` whenever that flag is false. Alternatively, restore `nonReentrant` on `removeCollateral` and expose the collateral change needed by the callback through a separate entry point that is checked before `borrowWithCallback` returns. Question to answer: Are the asset and collateral tokens guaranteed to be plain ERC-20 tokens with no sender/recipient callbacks, now and after any future token change, so that the only attacker-controlled call with `_entered == true` is `onBorrow`?",
+     "location": {
+      "path": "src/Market.sol",
+      "line": 107,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "a83c5c7070e2"
+    }
+   ],
+   "seconds": 88.5,
+   "cost_usd": 0.0285873,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 5,
+    "input_tokens": 97039,
+    "output_tokens": 19947,
+    "cost_usd": 0.028587,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "orders-01",
+   "planted": 0,
+   "found": 0,
+   "wrong": [],
+   "problem": "",
+   "findings": [],
+   "seconds": 187.0,
+   "cost_usd": 0.06099918,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 11,
+    "input_tokens": 283205,
+    "output_tokens": 45417,
+    "cost_usd": 0.060999,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "orders-02",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-state-meaning",
+     "title": "isCancelled ignores the old _cancelled mapping, so pre-upgrade cancel(nonce) calls no longer block fills",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "Before the upgrade, cancel(nonce) wrote _cancelled[maker][nonce] at slot 50 (the mapping is still declared but is never read or written by the new code). After the upgrade isCancelled() only consults minNonce and the new _cancelledBits mapping at slot 52, which starts empty. Every maker who cancelled a single nonce with cancel(nonce) before the upgrade (instead of cancelBelow) has that cancellation silently forgotten: a taker who holds the maker's signature for that order calls fill()/fillMany(), the 'cancelled' require passes, and the maker's sell tokens are transferred to the taker's chosen `to` address as if the order had never been cancelled. remaining() also reports the cancelled order as still fillable. Only cancellations made through cancelBelow (minNonce) survive the upgrade.",
+     "recommendation": "Keep the old per-nonce cancellations effective: also check `_cancelled[maker][nonce]` in isCancelled (or migrate the old entries), or provide a migration step before relying solely on _cancelledBits. Makers who cancelled before the upgrade should be able to make those nonces un-fillable again (for example by re-cancelling or using cancelBelow). Question to answer: Were all existing makers expected to re-cancel or use cancelBelow before/after the upgrade? Was keeping _cancelled at slot 50 but never reading it deliberate, given that any single-nonce cancellation made before the upgrade stops blocking fills?",
+     "location": {
+      "path": "src/Cancellations.sol",
+      "line": 33,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "86804c3b7e1a"
+    }
+   ],
+   "seconds": 16.5,
+   "cost_usd": 0.006716268,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 27541,
+    "output_tokens": 3447,
+    "cost_usd": 0.006716,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "orders-03",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-assets-at-risk",
+     "title": "fillWithCall executes an arbitrary call as the Exchange, letting any taker steal tokens other users approved to it",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "Any caller can take assets from every user who has approved the Exchange. Steps: (1) the attacker signs their own Order with maker = attacker, sell = some token S, buy = some token B, sellAmount = buyAmount = 1, where S and B are chosen to be unrelated to the victim's token T. (2) The attacker calls fillWithCall(order, sig, 1, attacker, T, abi.encodeCall(IERC20.transferFrom, (victim, attacker, allowance))). (3) The check at Calls.sol:9 only rejects targets equal to this order's sell/buy token, and both of those were chosen by the attacker, so T passes. (4) The call is made by the Exchange contract, so inside T the spender is the Exchange and T.transferFrom(victim, attacker, amount) succeeds up to the allowance the victim granted to the Exchange (which every maker must grant to have orders filled). (5) _pay only needs 1 unit of B from the attacker, so the fill succeeds and the theft is complete. Tokens the Exchange itself holds can likewise be swept with T.transfer(attacker, balance). Any user who has approved the Exchange for any token (for example makers of open or old orders, including tokens not present in the attacker's order) loses them in a single transaction; the victim does not need to have any active order. The guard in Calls.run does not limit this because the caller selects the order whose two token addresses are excluded.",
+     "recommendation": "Do not make an arbitrary external call from the Exchange, or restrict the call to a whitelist of targets/selectors that cannot touch allowances held by the Exchange (for example a dedicated helper the Exchange approves, or a fixed callback interface), and never let the Exchange be the msg.sender to arbitrary user-supplied targets. At minimum, do not treat order.sell/order.buy as a sufficient exclusion, since the caller chooses the order. Question to answer: Is the arbitrary external call intended to be unrestricted? If the taker is supposed to swap the sold tokens, should the call be restricted to a specific router/whitelist (and use only the tokens transferred to `to`) rather than any target the caller supplies?",
+     "location": {
+      "path": "src/Calls.sol",
+      "line": 11,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "54fc917a3c66"
+    }
+   ],
+   "seconds": 34.3,
+   "cost_usd": 0.011235168,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 4,
+    "input_tokens": 43552,
+    "output_tokens": 7130,
+    "cost_usd": 0.011235,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "orders-04",
+   "planted": 2,
+   "found": 2,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-assets-at-risk",
+     "title": "Any taker can make the maker pay up to 5% to an arbitrary referrer because the signature does not cover referrer/referrerBps.",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "In fill() the referrer share is computed from order.referrer and order.referrerBps, both of which are taken from the caller-supplied calldata Order and are not covered by OrderLib.hash() (src/OrderLib.sol:25-39 still hashes only the eight original fields: maker, taker, sell, buy, sellAmount, buyAmount, nonce, expiry). Steps: (1) any account calls fill() on any signed maker order that is not restricted to a specific taker; (2) in the calldata Order it sets referrer = its own address and referrerBps = 500 (the maximum allowed by _referrerShare, 5%); (3) fill() pays the maker only paid - fee - share on line 62 and transfers share of `paid` of the maker's buy token to order.referrer on line 64. The maker signed a hash that commits to neither referrer nor referrerBps, so it cannot consent to or bound this deduction, and because the hash is unchanged the attack also works on every order signed under the old exchange version that is still open. The taker pays the same total price and receives 5% of it back out of the maker's proceeds, so any economic taker will always do this: makers silently receive up to 5% less than the price they signed for on every fill, and part of the maker's payment can be routed to an arbitrary third party of the taker's choosing (a front-end/referrer the maker never agreed to).",
+     "recommendation": "Do not pay a referrer share that the maker did not sign. Either include referrer and referrerBps in the EIP-712 type hash and signature check (with a new typehash so old orders remain valid and get no share), or only pay a share for orders whose signature explicitly commits to that referrer and rate. At minimum, an order signed without a referrer commitment must pay the full paid - fee to the maker. Question to answer: Was it intended that the taker (not the maker) chooses the referrer address and the up-to-5% rate, and that this amount is deducted from makers on orders they signed before the upgrade, even though the maker's signature never committed to a referrer?",
+     "location": {
+      "path": "src/Exchange.sol",
+      "line": 64,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "c4116fb0dc60"
+    },
+    {
+     "rule": "permission-role-expanded",
+     "title": "renounceOwnership no longer clears pendingOwner, so a previously nominated account can still take ownership after the owner renounces.",
+     "severity": "medium",
+     "evidence": "needs confirmation",
+     "impact": "_setOwner() no longer runs `delete pendingOwner;` (that line was moved into acceptOwnership only), and renounceOwnership() (line 31) still only calls `_setOwner(address(0))`. Steps: (1) the current owner calls transferOwnership(A), setting pendingOwner = A; (2) the owner later decides to give up ownership and calls renounceOwnership(), which sets owner = address(0) but leaves pendingOwner = A; (3) A calls acceptOwnership(), the check `msg.sender == pendingOwner` passes, and A becomes owner of the Exchange, gaining the onlyOwner powers setFee() and setPaused(). In the old version, _setOwner() deleted pendingOwner, so renouncing cleared the outstanding offer and owner was permanently address(0). The upgrade therefore leaves a way to take control of the exchange that renunciation was supposed to remove, and any pendingOwner value left over from before the upgrade also survives a renounce.",
+     "recommendation": "Clear pendingOwner when renouncing, e.g. `delete pendingOwner;` in renounceOwnership() (or keep the deletion inside _setOwner so both accept and renounce clear it). Question to answer: Should renounceOwnership() also revoke a previously offered (but not yet accepted) ownership, as it did before this cleanup?",
+     "location": {
+      "path": "src/Owned.sol",
+      "line": 34,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "cdf5af4d94aa"
+    }
+   ],
+   "seconds": 33.7,
+   "cost_usd": 0.012620052000000001,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 4,
+    "input_tokens": 50527,
+    "output_tokens": 7732,
+    "cost_usd": 0.01262,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-01",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-state-meaning",
+     "title": "Existing queued tickets get round 0 and can never be claimed after the upgrade",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "Every ticket that was enqueued through request() before the upgrade has its new `round` field at the previously unused struct slot, so it reads as 0. `_dequeue` now requires `isClosed[ticket.round]`, i.e. `isClosed[0]`. The only place `isClosed` is written is `closeRound`, which does `closedRounds++` before writing, so the first index ever written is 1 and `isClosed[0]` is permanently false. Any user who called request() before the upgrade (including anyone inside the 2-day WAIT window, and anyone who had not claimed yet) can no longer call claim(): the call reverts with \"round is open\" forever. Their shares were already burned and totalShares reduced in request(), so they cannot recover the value through shares either. The underlying tokens stay in the contract counted only in the untracked `queuedAssets`, so they are permanently locked: the users lose the assets and the remaining shareholders cannot benefit from them. There is no admin function to rescue or re-issue a ticket.",
+     "recommendation": "Handle pre-upgrade tickets explicitly, for example in `_dequeue` accept `ticket.round == 0 || isClosed[ticket.round]`, or run a migration that sets `isClosed[0] = true` (or stamps each existing ticket's round) as part of the upgrade, and confirm that all outstanding tickets at upgrade time are enumerated. Question to answer: How are tickets that were already queued before this upgrade supposed to become claimable, given that their `round` is 0 and `isClosed[0]` is never set?",
+     "location": {
+      "path": "src/Queue.sol",
+      "line": 47,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "29e763448b8c"
+    }
+   ],
+   "seconds": 42.9,
+   "cost_usd": 0.01433004,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 4,
+    "input_tokens": 56686,
+    "output_tokens": 8903,
+    "cost_usd": 0.01433,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-02",
+   "planted": 0,
+   "found": 0,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-weakened",
+     "title": "claim/claimMany no longer require the caller to own the ticket; anyone can force a payout",
+     "severity": "low",
+     "evidence": "needs confirmation",
+     "impact": "Old Queue._dequeue took the caller address and enforced require(ticket.user == user, \"not your ticket\"); the new one reads the owner from storage and only checks it is non-zero. Combined with the new Pool._claim / claimMany, any address can settle any ticket whose 2-day wait has elapsed, at a moment of its choosing, and the tokens are sent (via Pool._claim -> asset.push(user, assets)) to the ticket owner rather than to the caller. So no third party can take the funds, but a user loses control over when the payout happens: a recipient contract whose token-receipt hook (ERC777/ERC1363 style asset) or fallback reverts, or that is under a transfer restriction at that moment, can have its ticket burned and the transfer attempted without its consent. It also means payout ordering among queued tickets is decided by whoever calls first rather than by each user.",
+     "recommendation": "If the bot-paid flow is wanted, keep the owner payout but consider allowing the ticket owner to opt in/out of third-party settlement, or at least document that settlement (and therefore token receipt) can be triggered by anyone as soon as readyAt passes. Question to answer: Is it acceptable that the timing of a user's payout is now chosen by any third party (for example a bot, or a griefer), rather than by the user themselves?",
+     "location": {
+      "path": "src/Queue.sol",
+      "line": 31,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "ffc1c5027f50"
+    }
+   ],
+   "seconds": 41.4,
+   "cost_usd": 0.013473024,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 5,
+    "input_tokens": 62344,
+    "output_tokens": 7966,
+    "cost_usd": 0.013473,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-03",
+   "planted": 2,
+   "found": 2,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-missing",
+     "title": "claimTo passes the ticket's own owner to _dequeue, so anyone can claim any ticket to any address",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "_dequeue checks `require(ticket.user == user)`, but claimTo supplies `user = tickets[id].user`, i.e. the ticket's stored owner, so the check always passes and no caller authorisation remains. Steps: a user calls request(amount) and their shares are burned; a ticket with assets and a readyAt is created. After readyAt anyone (not the owner) calls claimTo(id, attackerAddress) with the id of that ticket; _dequeue deletes the ticket, subtracts from queuedAssets and claimTo transfers the full queued assets to the attacker's address. Every pending withdrawal in the queue can be stolen by any address as soon as it matures; the legitimate owner's claim(id) then reverts with 'not your ticket'.",
+     "recommendation": "Make the caller the owner of the ticket, e.g. `assets = _dequeue(id, msg.sender);` and only then push to `to`, or add `require(msg.sender == tickets[id].user, \"not your ticket\")` before calling _dequeue. Question to answer: Should claimTo only allow the ticket owner (msg.sender) to choose the receiver, or is there an intended delegate that must be allowed to claim on the owner's behalf?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 85,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "39f9f7b27cfd"
+    },
+    {
+     "rule": "business-state-meaning",
+     "title": "strategyDelay is never set on an upgraded proxy, so proposeStrategy schedules the new strategy for block.timestamp",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "strategyDelay is a new storage variable, so on the existing proxy it holds 0. initialize() sets it to STRATEGY_DELAY, but the proxy already has _version == 1 and the initializer modifier reverts, so it cannot run again. Until the owner happens to call setStrategyDelay, proposeStrategy() sets nextStrategyAt = block.timestamp + 0, and acceptStrategy() succeeds immediately. The owner (or anyone who obtains the owner key, or the manager via a compromised owner) can therefore replace the strategy with no warning period in the same transaction, while all user funds are still invested: acceptStrategy withdraws `invested` from the old strategy and _takeNextStrategy installs the new contract, which the owner can point at code that keeps or mishandles the assets. Users lose the 3-day observation window the old version guaranteed and have no time to request their shares out.",
+     "recommendation": "Initialise strategyDelay in the same transaction as the upgrade (an explicit one-time setter callable once by the owner on upgrade), or have _takeNextStrategy/proposeStrategy fall back to STRATEGY_DELAY when strategyDelay == 0 (e.g. use `strategyDelay == 0 ? STRATEGY_DELAY : strategyDelay`). Question to answer: Is a call to setStrategyDelay(3 days) planned in the upgrade transaction for the live proxy? If not, the 3-day delay does not exist after the upgrade.",
+     "location": {
+      "path": "src/Strategies.sol",
+      "line": 31,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "5df89f4c7c7c"
+    }
+   ],
+   "seconds": 12.7,
+   "cost_usd": 0.00578868,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 28890,
+    "output_tokens": 2619,
+    "cost_usd": 0.005789,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-04",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-accounting",
+     "title": "Pool.request burns shares and enqueues a claim without removing the assets from idle, so totalAssets() stays inflated while tickets are open",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "In the old version request() called _free(assets) and then did `idle -= assets`, so totalAssets() fell together with totalShares and the share price stayed correct. The new request() only burns shares (totalShares -= amount) and enqueues a ticket, leaving idle and invested untouched, so totalAssets() still counts the assets the ticket is owed while the shares backing them are already gone. Any holder can exploit this with two addresses and no privileged role. Example: pool 1000e18 assets, 1000e18 shares; attacker holds 500e18 shares at A and 249e18 at B, a victim holds the rest. A calls request(500e18) and gets a fair ticket of ~500e18; totalShares is now 500e18 while totalAssets() is still 1000e18. B now calls request(249e18): convertToAssets prices it against the whole pool over only 500e18 remaining shares, so B's ticket is ~498e18 instead of its fair ~249e18. After WAIT the attacker calls claim for both tickets and receives ~998e18 for 749e18 shares of value; the victim's remaining shares are backed by ~2e18. Because the sum of outstanding tickets can exceed idle+invested, other queued users also find their claim() reverting in _withdraw at `invested -= amount` or `strategy did not pay` after their shares are already burned. No assets are moved until claim, so the pool is also insolvent against its tickets whenever two requests overlap.",
+     "recommendation": "Restore the reservation at request time (reduce idle / move the assets aside as before), or subtract queuedAssets from the pricing basis so totalAssets() excludes assets already promised to tickets, and make request() unable to over-allocate against outstanding tickets. Question to answer: Should totalAssets() (and therefore convertToAssets/convertToShares/balanceOfAssets) exclude the assets that outstanding tickets are owed?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 70,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "c8ed929b3574"
+    },
+    {
+     "rule": "business-accounting",
+     "title": "Pool.deposit mints too few shares while tickets are open because convertToShares prices the deposit against totalAssets() that includes queued claim assets",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "A holder can leave a large ticket outstanding (request() no longer removes the assets from idle, so totalAssets() keeps counting them) and wait for somebody to call deposit(). The deposit is priced at the inflated rate and the depositor receives far fewer shares than their deposit is worth; when the ticket is later claimed the price falls back and the loss is realised. Example: pool 1000e18 assets, 1000e18 shares, attacker holds all shares; attacker calls request(990e18) and gets a ticket of 990e18 (10e18 shares left, totalAssets() still 1000e18). A victim calls deposit(1000e18): minted = 1000e18 * 10e18 / 1000e18 = ~10e18 shares. Attacker claims the 990e18 ticket; the pool now has 1010e18 assets for 20e18 shares, so the attacker's 10e18 shares are worth ~505e18 and the victim's 10e18 shares ~505e18 instead of the 1000e18 deposited. The attacker walks away with ~1495e18 for an original 1000e18, at the depositor's expense. Any deposit made between a request and its claim is diluted in the same way.",
+     "recommendation": "Price deposits against assets that are not already committed to open tickets, e.g. totalAssets() - queuedAssets (or reserve the assets at request time as the old code did). Question to answer: Is it intended that depositors absorb the difference between the inflated and the post-claim share price while a ticket is outstanding?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 90,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "4b2db968eab5"
+    },
+    {
+     "rule": "business-call-order",
+     "title": "Pool.claim withdraws from the strategy only after the shares were burned in request, so a strategy shortfall makes the ticket permanently unclaimable",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "In the old version request() called _free(assets) immediately, so the assets were pulled out of the strategy and reserved before the shares were burned; if the strategy could not pay, request() reverted and the user kept their shares. Now request() burns the shares and only records a fixed asset amount, and claim() must pull the full amount from the strategy via _free/_withdraw. If the strategy loses value (report() sets invested = value) or is illiquid between request and claim such that invested+idle is smaller than the ticket, claim() reverts inside _withdraw at `invested -= amount` or `strategy did not pay`; the ticket stays in the mapping forever, the shares are gone, there is no cancel or partial-claim function, and the user's whole position is stuck for as long as the strategy does not recover above the ticket size. Example: sole holder of 1000e18 shares requests everything, the strategy drops 10% and report() runs; claim() needs 1000e18 but invested is 900e18 and always reverts.",
+     "recommendation": "Reserve the assets at request time (as before), or let claim() pay what is available / allow a ticket to be cancelled back into shares, and cap the ticket or the request by what the strategy can actually cover. Question to answer: Deferring the strategy withdrawal to claim is deliberate, but is it accepted that a request can become permanently unclaimable (shares burned, no fallback) after a strategy loss or illiquidity?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 76,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "895e0332f3f1"
+    }
+   ],
+   "seconds": 103.4,
+   "cost_usd": 0.028993908,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 5,
+    "input_tokens": 97671,
+    "output_tokens": 21100,
+    "cost_usd": 0.028994,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-05",
+   "planted": 0,
+   "found": 0,
+   "wrong": [],
+   "problem": "",
+   "findings": [],
+   "seconds": 115.4,
+   "cost_usd": 0.036717071999999996,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 6,
+    "input_tokens": 115040,
+    "output_tokens": 26267,
+    "cost_usd": 0.036717,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-06",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-assets-at-risk",
+     "title": "New rescue(address safe) lets the guardian send all invested assets to any address and permanently pauses deposits",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "The guardian alone can, in one transaction and at any time (not only when a strategy is in danger), move the full `invested` balance of the pool to any address it chooses: it calls rescue(attackerAddress) and line 130 pushes the tokens there. `safe` is not constrained to an address controlled by the pool or the owner, there is no timelock and no owner confirmation, so the guardian can take all user funds held in the strategy. The function also sets `paused = true`, and only the manager/owner can undo that, so the guardian can freeze deposits and requests whenever it wants (even with invested == 0, the call still succeeds and sets paused). Shareholders lose the invested portion of totalAssets, i.e. everything that was in the strategy.",
+     "recommendation": "Send rescued assets only to an address that users/owner control (for example a hard-coded or owner-approved safe), and gate rescue behind the owner or a timelock. Do not silently overwrite `paused`, or let the guardian pause only temporarily. Question to answer: Should the guardian really be able to choose any recipient for the pool's assets without owner confirmation, and should the pool pause permanently as a side effect?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 125,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "7abfc38b385d"
+    },
+    {
+     "rule": "permission-role-expanded",
+     "title": "setGuardian is onlyManager, so the manager can make itself guardian and rescue the pool's investments",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "The guardian role is granted by the manager (or owner), and the manager can grant it to itself: it calls setGuardian(manager) on line 51 and then rescue(manager) on Pool line 125. Before this upgrade the manager could only invest, report and pause; it could not move the pool's principal out. Now the manager can drain the whole `invested` balance to any address in two calls. Any compromise of the manager key therefore now means loss of user assets, not just misreporting.",
+     "recommendation": "Make the guardian appointment an owner-only action (onlyOwner) and consider a separate, distinct trusted account so that the manager key cannot also obtain rescue power. Question to answer: Is it intended that the manager, not the owner, can appoint the guardian and thereby gain the ability to move the invested assets out of the pool?",
+     "location": {
+      "path": "src/Access.sol",
+      "line": 51,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "5ba000429acb"
+    },
+    {
+     "rule": "business-other",
+     "title": "rescue uses `invested` instead of the strategy's current value, so it reverts exactly when the strategy is impaired",
+     "severity": "medium",
+     "evidence": "needs confirmation",
+     "impact": "rescue asks the strategy to withdraw the book value `invested`, and `_withdraw` requires the contract to receive the full `amount` (line 152, \"strategy did not pay\"). When a strategy is in danger because its value has dropped below `invested`, strategy.withdraw(invested) cannot pay that amount and rescue reverts, so the emergency function cannot be used in the very case it is meant for. In a partial-loss scenario the assets stay stuck in the strategy until the manager reports the lower value, after which only the reduced value can be withdrawn and the remainder is already lost.",
+     "recommendation": "Base the rescue amount on strategy.value() (or the actual amount the strategy can pay), and handle a shortfall instead of reverting. Question to answer: Should rescue withdraw the actual current strategy value rather than the last reported `invested` value?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 126,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "ecd09ab95e74"
+    }
+   ],
+   "seconds": 20.1,
+   "cost_usd": 0.00719406,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 25889,
+    "output_tokens": 4070,
+    "cost_usd": 0.007194,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-01",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-weakened",
+     "title": "setRole on the upgraded proxy is callable by anyone because adminOf[role] is still zero (ANYONE)",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "Roles.setRole used to be restricted to onlyRole(GOVERNOR), and is now restricted to onlyRole(adminOf[role]). adminOf is a new mapping that sits in what used to be Roles.__gap (slot 2), so on the existing proxy it is zero-valued for every role. Because the new _checkRole treats bytes32(0) (ANYONE) as a role everyone holds, adminOf[GOVERNOR] == ANYONE and adminOf[GUARDIAN] == ANYONE make setRole open to every account. The proxy cannot be re-initialized (Setup.initializer requires _version == 0 and _version is already 1), so the _setAdmin calls added to Market.initialize never run on it. Step by step: (1) any attacker calls setRole(GOVERNOR, attacker, true); (2) they now pass every onlyRole(GOVERNOR) check: they can call setAdmin to lock out the real governor, grant themselves GUARDIAN and freeze the market with setPaused(true), call setFeed(maliciousFeed) to manipulate _price() and liquidate healthy accounts, setReserveFactor, or call collectReserves(to) to send the protocol's reserves to themselves; (3) they can also revoke the legitimate governor's and guardian's roles. Loss: full control of the market, protocol reserves and the collateral of borrowers.",
+     "recommendation": "Make the proxy's role admins part of the upgrade path, e.g. add a reinitializer / one-shot migration function callable by the current GOVERNOR that sets _setAdmin(GOVERNOR, GOVERNOR) and _setAdmin(GUARDIAN, GOVERNOR), or require adminOf[role] to be configured before the upgrade is live and have setRole default to GOVERNOR when adminOf[role] == 0. Do not leave adminOf at zero on an already-initialized proxy. Question to answer: How is adminOf populated on the already-deployed proxy? Was a post-upgrade transaction by the governor planned to set adminOf[GOVERNOR] and adminOf[GUARDIAN], and can it be executed before anyone else calls setRole?",
+     "location": {
+      "path": "src/Roles.sol",
+      "line": 25,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "c86953f681cb"
+    }
+   ],
+   "seconds": 22.5,
+   "cost_usd": 0.009938808,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 39370,
+    "output_tokens": 4900,
+    "cost_usd": 0.009939,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-02",
+   "planted": 0,
+   "found": 0,
+   "wrong": [
+    "high permission-check-weakened: addCollateral lost nonReentrant, so collateral is credited before the tokens arrive and other market functions can run in between",
+    "medium business-call-order: borrowWithCallback transfers the asset and calls the borrower before enforcing the borrow limit"
+   ],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-weakened",
+     "title": "addCollateral lost nonReentrant, so collateral is credited before the tokens arrive and other market functions can run in between",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "Anyone can call addCollateral. It adds the amount to accounts[msg.sender].collateral (line 96) and only then pulls the tokens (line 97). In the old version the function carried the nonReentrant mutex, so while that pull was running every guarded entry point reverted. Now nothing sets _entered, so a borrower whose collateral token executes code during transferFrom (e.g. ERC-777 tokensToSend, or any token that calls the sender back) can, from inside the pull, call borrow, borrowWithCallback, removeCollateral or liquidate. Each of those reads accounts[msg.sender].collateral and evaluates _isWithin against the credited but not yet received amount, so the market releases the borrowed asset (asset.push in borrow/borrowWithCallback) or collateral (collateral.push in removeCollateral/liquidate) before it has taken the borrower's tokens. The borrower only has to make the outer transferFrom succeed afterwards, for instance with the asset or the collateral that the nested call just released, so value leaves the market on the strength of collateral that was not paid for at the moment of the check. addCollateral can also be re-entered while its own pull is in flight.",
+     "recommendation": "Pull the collateral before crediting it, or keep a reentrancy guard on addCollateral (e.g. a separate mutex that borrowWithCallback's callback can still respect), so that no other market function can observe a collateral balance whose tokens have not been received yet. Question to answer: Is it intended that a collateral balance becomes usable by borrow, borrowWithCallback, removeCollateral and liquidate while the addCollateral transferFrom that funds it is still in progress?",
+     "location": {
+      "path": "src/Market.sol",
+      "line": 95,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "7e59a105a4d3"
+    },
+    {
+     "rule": "business-call-order",
+     "title": "borrowWithCallback transfers the asset and calls the borrower before enforcing the borrow limit",
+     "severity": "medium",
+     "evidence": "needs confirmation",
+     "impact": "Borrowers first receive the borrowed asset (asset.push, line 120) and then arbitrary borrower code runs, and only afterwards is the borrow limit checked (require(_isWithin(...)), line 122). During the callback the only state a borrower can change on the market is accounts[msg.sender].collateral, through addCollateral, which credits the amount before pulling the tokens. So the solvency decision that protects the pool is the last thing that happens, it is taken after the funds are already out, and the only input the borrower can move is a collateral balance that addCollateral has credited before the tokens are received. Combined with the removed mutex on addCollateral, the borrower can also have borrow, removeCollateral or liquidate execute from inside the collateral pull, still reading the unpaid balance.",
+     "recommendation": "Check the limit before pushing the asset (or hold the asset until the check, e.g. only push after the callback verifies the position), and make the collateral credit depend on tokens actually received. Question to answer: Is it accepted that the health check for a borrow is performed only after the borrower has received the funds and could add collateral during the callback, or should the limit be enforced before the asset leaves the market?",
+     "location": {
+      "path": "src/Market.sol",
+      "line": 121,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "94d3f86a89aa"
+    }
+   ],
+   "seconds": 479.1,
+   "cost_usd": 0.150646032,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 11,
+    "input_tokens": 479000,
+    "output_tokens": 117869,
+    "cost_usd": 0.150646,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-03",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-arithmetic",
+     "title": "liquidate/_seizable divides by an 8-decimal price, seizing 1e10 times too much collateral",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "In the old version _price() returned answer * 1e10 (18 decimals), so `repaid * BONUS / _price()` gave the collateral amount (18 decimals) to seize. The new _price() returns the raw feed answer with 8 decimals, and _seizable() was moved over without converting: the result is 1e10 times larger than the intended collateral amount. Any account that is even marginally past LIQUIDATION_LIMIT (debt > 85% of collateral value) can be liquidated by anyone: repaying a dust amount such as 1e12 wei of the borrowed asset (about 1e-6 tokens) makes `amount` exceed the borrower's whole collateral, the min() cap in _seizable returns all of it, and the attacker receives 100% of the borrower's collateral while the borrower's debt is reduced by essentially nothing. The borrower keeps the debt and loses the collateral, and the supplier side of the market loses the backing it was relying on.",
+     "recommendation": "Convert units before dividing: either keep an 18-decimal price helper (`answer * 1e10`) for the collateral-per-repaid computation, or compute `Wad.mulDown(repaid, BONUS * PRICE_ONE, _price())` (i.e. repaid * BONUS / (price8 / 1e8)) so the seized amount is 1e10 smaller and equals the old behaviour. Question to answer: Did the team intend liquidations to seize collateral using the 8-decimal feed value directly, or was _seizable() supposed to be adapted to the new _price() units (as _isWithin was via _valueOf)?",
+     "location": {
+      "path": "src/Market.sol",
+      "line": 170,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "6fc71d89f40b"
+    },
+    {
+     "rule": "business-arithmetic",
+     "title": "Pricing._price() changed from 18 decimals to 8 decimals while only one consumer was adapted",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "_price() is an internal helper shared by Market: the upgrade added _valueOf() and rewired _isWithin() so the 8-decimal feed is divided by PRICE_ONE = 1e8, but the liquidation path (_seizable(), src/Market.sol:170) still uses _price() as if it were 18 decimals (the old comment said 'The price with 18 decimals'). Any present or future caller of _price() that divides by it (repaid -> collateral) is now wrong by 1e10, which is exactly the liquidation over-seizure described above. The unit of an internal shared helper changed silently; only the ratios that multiply by the price and divide by 1e18 survived.",
+     "recommendation": "Keep one documented unit for _price() and make every consumer use the matching conversion: e.g. keep _price() as 8 decimals but add a `_priceWad()` (= answer * 1e10) used by collateral-per-asset divisions, or rename the function so the unit is explicit at every call site. Question to answer: Is the change of _price() from 18 decimals to 8 decimals intentional, and has every consumer (including off-chain tooling or future code) been checked for the unit change?",
+     "location": {
+      "path": "src/Pricing.sol",
+      "line": 29,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "5d5ee985ab72"
+    }
+   ],
+   "seconds": 20.4,
+   "cost_usd": 0.00950286,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 41725,
+    "output_tokens": 4387,
+    "cost_usd": 0.009503,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-04",
+   "planted": 0,
+   "found": 0,
+   "wrong": [],
+   "problem": "",
+   "findings": [],
+   "seconds": 257.1,
+   "cost_usd": 0.084758796,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 12,
+    "input_tokens": 387737,
+    "output_tokens": 63764,
+    "cost_usd": 0.084759,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "market-05",
+   "planted": 1,
+   "found": 1,
+   "wrong": [
+    "medium permission-check-weakened: addCollateral and removeCollateral lost their nonReentrant guard and can now be entered from token callbacks of other operations"
+   ],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-weakened",
+     "title": "removeCollateral skips the borrow-limit check inside every non-reentrant operation, not only in borrowWithCallback",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "_entered is set to true by the nonReentrant modifier of every guarded function (supply, redeem, borrow, repay, liquidate, collectReserves, borrowWithCallback), not only during the onBorrow callback. In all of those functions except borrowWithCallback the caller's own borrow limit is never re-checked afterwards. If the asset or collateral token invokes a callback on transfer/transferFrom (ERC777 tokensReceived/tokensToSend, ERC223 tokenFallback, or any token with hooks), a borrower can: (1) call borrow(amount) with the maximum amount; the limit check on line 116 passes; (2) the asset.push on line 117 runs inside nonReentrant, so _entered is true; the token calls back into the borrower contract; (3) the borrower calls removeCollateral(all); line 107 sees _entered == true and skips the _isWithin check; (4) borrow() performs no check after the transfer, so the transaction succeeds. The borrower keeps the borrowed asset and has withdrawn the collateral, leaving the debt unsecured and suppliers unable to recover it. The same bypass works from repay/supply/redeem (caller removes their own collateral while _entered is true) and from liquidate/collectReserves via their token callbacks, with no check anywhere afterwards.",
+     "recommendation": "Do not key the limit check on the generic reentrancy flag. Only relax the check for the specific callback of borrowWithCallback (e.g. a separate boolean set around IBorrower.onBorrow, or pass a flag that only that call path can set), so that removeCollateral keeps enforcing the borrow limit in every other context, or keep reentrant removal impossible by re-checking the limit unconditionally and having borrowWithCallback tolerate the transient state a different way. Question to answer: Was the intent to skip the borrow-limit check only for calls made from inside onBorrow (where borrowWithCallback repeats the check), or also during borrow, repay, supply, redeem, liquidate and collectReserves where no later check exists?",
+     "location": {
+      "path": "src/Market.sol",
+      "line": 107,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "6e508d50a2f1"
+    },
+    {
+     "rule": "permission-check-weakened",
+     "title": "addCollateral and removeCollateral lost their nonReentrant guard and can now be entered from token callbacks of other operations",
+     "severity": "medium",
+     "evidence": "needs confirmation",
+     "impact": "Both addCollateral (line 97) and removeCollateral (line 103) no longer carry nonReentrant, so they are callable while any other nonReentrant function is in progress. With a hook-capable collateral token, addCollateral can be re-entered from collateral.pull (line 99), including from inside borrowWithCallback's callback or from supply/repay/liquidate, and removeCollateral can be re-entered from collateral.push (line 108). This removes the protection that the old version had and is what makes the skipped limit check on line 107 reachable during borrow, repay, supply, redeem and liquidate. The intended use only needed these functions to be callable from the onBorrow callback of borrowWithCallback.",
+     "recommendation": "Restore reentrancy protection for addCollateral and removeCollateral and open it only for the duration of the onBorrow callback (for example a dedicated callback-in-progress flag checked by the guard, rather than removing the guard entirely). Question to answer: Should addCollateral/removeCollateral be reentrancy-guarded except during the onBorrow callback, or is it accepted that they can be entered from any external call made while another function is executing?",
+     "location": {
+      "path": "src/Market.sol",
+      "line": 97,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "123dfcd47024"
+    }
+   ],
+   "seconds": 109.3,
+   "cost_usd": 0.036553236,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 5,
+    "input_tokens": 110095,
+    "output_tokens": 26520,
+    "cost_usd": 0.036553,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "orders-01",
+   "planted": 0,
+   "found": 0,
+   "wrong": [],
+   "problem": "",
+   "findings": [],
+   "seconds": 117.5,
+   "cost_usd": 0.039789516,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 9,
+    "input_tokens": 163401,
+    "output_tokens": 28748,
+    "cost_usd": 0.03979,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "orders-02",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-state-meaning",
+     "title": "isCancelled no longer reads the old _cancelled mapping, so all pre-upgrade cancellations are forgotten",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "Before the upgrade, cancel() wrote _cancelled[msg.sender][nonce] = true, and isCancelled() returned nonce < minNonce[maker] || _cancelled[maker][nonce]. The new isCancelled() only consults minNonce and the new _cancelledBits bitmap; the old _cancelled mapping is kept in storage (line 6) but never read anywhere in the new code. After the upgrade every nonce that a maker cancelled with cancel() before the upgrade reports as not cancelled again. Anyone who still holds the maker's signature for such an order (order books and takers keep signed orders off-chain) can call fill()/fillMany() and pull the maker's sell tokens through the allowance they granted this contract, even though the maker explicitly revoked the order. Cancellations made via cancelBelow() are unaffected, so only makers who relied on per-nonce cancel() lose that protection.",
+     "recommendation": "Make isCancelled() also honour the legacy mapping, e.g. `if (_cancelled[maker][nonce]) return true;` before checking _cancelledBits (or migrate/backfill old cancellations before enabling the new code), or at least provide a migration path so existing cancellations keep blocking fills. Question to answer: Was the loss of every cancellation recorded in _cancelled before the upgrade intended, or is a migration/dual read planned? If the proxy already holds live cancellations, this upgrade silently revives those orders.",
+     "location": {
+      "path": "src/Cancellations.sol",
+      "line": 33,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "a9e0169de058"
+    }
+   ],
+   "seconds": 19.8,
+   "cost_usd": 0.008260127999999999,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 5,
+    "input_tokens": 53616,
+    "output_tokens": 4330,
+    "cost_usd": 0.00826,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "orders-03",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-assets-at-risk",
+     "title": "fillWithCall lets any caller make the Exchange call an arbitrary contract, so users' approvals to the Exchange can be spent on any token",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "Every maker and taker must approve the Exchange for the tokens they trade, because Tokens.move uses transferFrom with the Exchange as msg.sender (src/Tokens.sol:15-17). fillWithCall hands the caller an arbitrary external call executed by the Exchange itself (src/Exchange.sol:70 -> src/Calls.sol:11). The only guard greys out the two tokens of *this* order plus the Exchange address, but the caller chooses the order. Attack: (1) the attacker signs their own order as maker with sell = any cheap attacker-controlled token A and buy = any attacker-controlled token B (or simply takes any live third-party order whose sell/buy are not the victim's token); (2) calls fillWithCall(order, sig, amount, attacker, Z, abi.encodeCall(IERC20.transferFrom, (victim, attacker, victimBalanceOfZ))) where Z is any token the victim approved to the Exchange and Z != order.sell, order.buy, Exchange; (3) the Exchange first pays out the order's sell token, then calls Z, so Z sees msg.sender == Exchange and moves the victim's approved balance of Z to the attacker; (4) _pay then succeeds with a trivial amount of the attacker's own token B. Result: the attacker can drain, one token per transaction, the full balance of any token that any user (any past or present maker or taker) has approved to the Exchange, repeated for every victim and every approved token. Any token balance already sitting in the Exchange can likewise be transferred out via Z.transfer(attacker, balanceOf(Exchange)). The same call can also make the Exchange invoke any other contract that trusts the Exchange as caller.",
+     "recommendation": "Do not expose a free-form call from the Exchange. Either drop the feature, or restrict the target to an owner-allowlisted contract and the call data to a specific entrypoint, and never let the call spend the Exchange's approvals for tokens other than the order's own two tokens. A narrower design is to approve the exact received amount to a fixed router for the duration of the call (and revoke afterwards) instead of letting the caller choose target and calldata. Question to answer: Should the taker be able to choose an arbitrary target and calldata for the call executed by the Exchange? If the intended use is only swapping the received sell tokens in another market, why is the target not restricted to that market/router and why is the Exchange's identity allowed to call any token at all?",
+     "location": {
+      "path": "src/Calls.sol",
+      "line": 9,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "152fa5ee7a4e"
+    }
+   ],
+   "seconds": 31.8,
+   "cost_usd": 0.010201956,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 28667,
+    "output_tokens": 6572,
+    "cost_usd": 0.010202,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "orders-04",
+   "planted": 2,
+   "found": 2,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-assets-at-risk",
+     "title": "fill() pays an unauthenticated referrer share out of the maker's proceeds, so any filler can take up to 5% of a signed order",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "Order.referrer and Order.referrerBps are new fields that OrderLib.hash does not cover (it only hashes maker, taker, sell, buy, sellAmount, buyAmount, nonce, expiry), so the maker's signature says nothing about them. Any account that calls fill() on a signed, unexpired, uncancelled order (including every order signed before the upgrade, since the hash is unchanged) can set order.referrer to itself and order.referrerBps to 500 and the signature still verifies. The call then moves paid - fee - share to the maker, fee to the collector and up to 5% of paid to the attacker. The attacker pays the same total, so the maker silently receives up to 5% less of the buy token on every fill; a taker can also redirect that 5% to any third party. There is no check that the maker agreed to the referrer or the rate.",
+     "recommendation": "Bind the referrer terms to the maker's signature: add referrer and referrerBps to ORDER_TYPEHASH and to OrderLib.hash (and the EIP-712 type), or store the referrer terms with the order when it is created, or disallow a referrer that the maker did not sign for. Question to answer: Is it intended that the referrer address and referrerBps are not covered by the maker's signature, so any filler can attach themselves and charge the maker up to 5%? If the maker is supposed to choose the referrer rate, it must be part of the signed hash.",
+     "location": {
+      "path": "src/Exchange.sol",
+      "line": 64,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "96bd6ceb8e6c"
+    },
+    {
+     "rule": "permission-role-expanded",
+     "title": "renounceOwnership() no longer clears pendingOwner, so an outstanding pending owner can still take control after the owner renounces",
+     "severity": "medium",
+     "evidence": "needs confirmation",
+     "impact": "_setOwner previously executed `delete pendingOwner;`; that line was removed and only acceptOwnership() now deletes it before calling _setOwner. renounceOwnership() calls _setOwner(address(0)), so if a transferOwnership(A) offer is outstanding the owner can no longer revoke it by renouncing: owner becomes address(0) while pendingOwner stays A, and A can call acceptOwnership() to become owner of the exchange and use setFee/setPaused. There is no other function to cancel a pending offer, so the pendingOwner role can no longer be revoked by the owner, and the contract can no longer be left permanently ownerless while an offer is pending.",
+     "recommendation": "Restore `delete pendingOwner;` in _setOwner, or clear pendingOwner explicitly in renounceOwnership(), so renouncing also cancels any outstanding ownership offer as before. Question to answer: Was removing the pendingOwner reset from _setOwner intended? If the owner is expected to be able to cancel an outstanding transferOwnership offer, a pending owner can currently accept ownership after the contract was renounced.",
+     "location": {
+      "path": "src/Owned.sol",
+      "line": 34,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "66a9beb9fa2a"
+    }
+   ],
+   "seconds": 24.5,
+   "cost_usd": 0.009300372,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 27651,
+    "output_tokens": 5667,
+    "cost_usd": 0.0093,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-01",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-state-meaning",
+     "title": "Queue._dequeue blocks every pre-upgrade ticket because its stored round is 0 and isClosed[0] is never set",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "Users who called request() before the upgrade hold Ticket structs written with only user, assets and readyAt (3 slots). The new `round` field lives in previously unused per-ticket storage, so for all of them ticket.round == 0. closeRound() increments closedRounds first and then sets isClosed[closedRounds]; since closedRounds starts at 0, only round numbers >= 1 are ever marked closed, so isClosed[0] stays false forever regardless of how many rounds anyone closes. Consequently _dequeue() always reverts with \"round is open\" for these tickets and Pool.claim(id) becomes permanently unusable. Those users already burned their shares and reduced totalShares in request(), and their assets sit in queuedAssets/idle; they can never receive them again, so the value is permanently locked and effectively accrues to the remaining shareholders. There is no admin path to set isClosed[0] or rewrite the tickets, so the loss cannot be repaired without another upgrade.",
+     "recommendation": "Migrate existing tickets, for example in an upgrade/reinitializer set isClosed[0] = true (or treat ticket.round == 0 as claimable), or stamp the round of all existing tickets with the current round number before the new check is enforced; verify with a fork test that a ticket created under the old code can still be claimed after the upgrade. Question to answer: Was the migration of already-queued tickets (their round = 0) handled in a separate step, or are pre-upgrade withdrawal requests expected to be stuck permanently?",
+     "location": {
+      "path": "src/Queue.sol",
+      "line": 47,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "03fcf9ee1390"
+    }
+   ],
+   "seconds": 16.1,
+   "cost_usd": 0.006459108,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 2,
+    "input_tokens": 17683,
+    "output_tokens": 3502,
+    "cost_usd": 0.006459,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-02",
+   "planted": 0,
+   "found": 0,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-weakened",
+     "title": "claim/claimMany can settle any other user's matured ticket because the per-ticket ownership check was removed",
+     "severity": "low",
+     "evidence": "needs confirmation",
+     "impact": "The old _dequeue(uint256 id, address user) required `ticket.user == user`, and Pool.claim passed msg.sender, so only the ticket owner could trigger the payout. Now _dequeue(uint256 id) returns the stored ticket.user and _claim pushes the assets to that user, so any third party can call claim(id) or claimMany([ids]) for someone else's ticket once readyAt has passed: the ticket is deleted and queuedAssets decreased, and the assets are transferred to the recorded owner. No funds are taken (the payout cannot be redirected), but the ticket owner loses exclusive control over when their exit is settled and over whether the ticket is consumed; a third party can force any chosen batch of pending payouts in one transaction. The only remaining guard on the caller is that the ticket exists (user != address(0)).",
+     "recommendation": "If a bot must be able to settle tickets, gate the settlement path to a dedicated role (e.g. onlyManager/bot) and keep the owner-only claim, or keep the `ticket.user == user` check in _dequeue and add a separate permissioned batch payout. If open settlement is truly wanted, document it as a protocol guarantee and consider the cases where the payout must be triggered by the ticket owner. Question to answer: Is it intended that any address, including unrelated third parties, can settle a user's matured ticket and choose the moment of the payout? If so, confirm there is no scenario where the user must be the caller (e.g. a contract that needs to control when it receives the asset).",
+     "location": {
+      "path": "src/Queue.sol",
+      "line": 31,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "89f5a4595dc9"
+    }
+   ],
+   "seconds": 85.2,
+   "cost_usd": 0.026897592,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 7,
+    "input_tokens": 97602,
+    "output_tokens": 18994,
+    "cost_usd": 0.026898,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-03",
+   "planted": 2,
+   "found": 2,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-check-missing",
+     "title": "claimTo lets any caller take any user's queued ticket and send the assets anywhere",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "claim() passes msg.sender to _dequeue, which enforces require(ticket.user == user). claimTo() instead passes tickets[id].user, the ticket's own stored owner, so the check inside _dequeue always passes for whoever calls. Any account can call claimTo(id, attacker) for any pending ticket whose readyAt (block.timestamp + WAIT) has passed; _dequeue deletes the ticket and decrements queuedAssets, and asset.push(to, assets) transfers the user's tokens to the attacker-chosen address. The legitimate user's ticket is gone, so they lose the full queued amount and have no claim left. Because every queued ticket is publicly readable in the tickets mapping and nextTicket is public, an attacker can enumerate ids and drain all matured tickets in one loop.",
+     "recommendation": "Do not derive the ticket owner from storage as the authorization. Require msg.sender == tickets[id].user (or pass msg.sender to _dequeue, as claim does) and treat `to` as only the receiver: e.g. `assets = _dequeue(id, msg.sender); asset.push(to, assets);`. Question to answer: Should claimTo be restricted so that only the ticket's own user can claim, with `to` only choosing the receiver address?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 85,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "1fb7a8a98931"
+    },
+    {
+     "rule": "permission-check-weakened",
+     "title": "strategyDelay is zero on the upgraded proxy, removing the 3-day exit window before a strategy change",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "Old proposeStrategy used the constant STRATEGY_DELAY (3 days); the new code uses the storage variable strategyDelay, which only gets its default 3 days in initialize(). The existing proxy is already initialized (_version == 1) and there is no reinitializer call in this upgrade, so strategyDelay reads as 0 in the deployed contract. The owner can then call proposeStrategy (onlyOwner) and immediately call acceptStrategy (onlyOwner) in the same block: nextStrategyAt == block.timestamp, the `block.timestamp >= nextStrategyAt` check in _takeNextStrategy passes at once, and acceptStrategy withdraws all invested assets from the old strategy and points `strategy` at the new one. Users lose the 3-day warning window in which they could request and claim their funds before a malicious or broken strategy takes custody of the pool's assets; the owner can take control of all invested funds in a single block. The developer note says the default stays at 3 days, which is only true for fresh deployments.",
+     "recommendation": "Set the delay during the upgrade (e.g. a reinitializer guarded call, or a setStrategyDelay(STRATEGY_DELAY) transaction included with the upgrade) and make proposeStrategy treat strategyDelay == 0 as STRATEGY_DELAY so an unset value can never mean no delay. Question to answer: Is a setStrategyDelay(STRATEGY_DELAY) transaction guaranteed to be executed atomically with this upgrade, before the owner can propose and accept a strategy?",
+     "location": {
+      "path": "src/Strategies.sol",
+      "line": 31,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "98a4742987ee"
+    }
+   ],
+   "seconds": 15.5,
+   "cost_usd": 0.006588720000000001,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 29748,
+    "output_tokens": 3228,
+    "cost_usd": 0.006589,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-04",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "business-accounting",
+     "title": "request() burns shares without removing the assets from totalAssets(), so later requests are credited inflated amounts and can drain the pool",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "The old request() called _free(assets) and `idle -= assets`, so the queued assets left totalAssets() together with the burned shares. The new request() only burns shares: totalShares drops while totalAssets() = idle + invested stays the same, so the price per share (convertToAssets) rises for every pending ticket. Any holder can exploit this: (1) attacker deposits and holds shares next to other holders; (2) attacker requests part of their shares, which queues assets without changing totalAssets(); (3) attacker immediately requests the rest - convertToAssets now returns far more than those shares are worth, and this second ticket is queued with the inflated amount; (4) after WAIT the attacker claims the second, inflated ticket first. Example: 1000 assets, two holders with 5e8 shares each (totalShares 1e9). First request for 5e8 shares credits 500 and leaves totalAssets 1000, totalShares 5e8; the second request for the remaining 5e8 shares is credited 999 (5e8 * 1001 / 5.01e8), so 1499 assets are queued against 1000 in the pool. Claiming the 999 ticket succeeds from idle (1000), leaving 1 asset and 5e8 shares for the other holder, who cannot claim the 500 ticket (claim calls _free(499) on an empty strategy and reverts). The attacker deposited 500 and takes 999; the other holder's shares are wiped out. A second effect is that anyone calling deposit() while a queue is pending is minted shares at the inflated price and loses part of their deposit when the queue is paid. The manager's new invest() reserve check (`idle >= amount + queuedAssets`) does not fix this inconsistency.",
+     "recommendation": "Make the share accounting exclude pending tickets: either reduce idle/invested (and call _free) at request time as before, or change totalAssets() to return idle + invested - queuedAssets so that queued assets are not counted for convertToShares/convertToAssets/report. Question to answer: Was it intended that assets already promised to queued tickets still count in totalAssets() while the shares backing them are already burned?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 70,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "403ce52c9743"
+    },
+    {
+     "rule": "business-state-meaning",
+     "title": "claim() now deducts idle again for tickets created before the upgrade, double-charging the pool and wiping out other holders",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "In the old version the assets of a request were already taken out of idle at request time (`_free(assets)` and `idle -= assets` in old request), and the old claim() only dequeued the ticket and paid out. Any ticket still in tickets[] when the upgrade is applied therefore has its assets already deducted from idle. The new claim() unconditionally calls `_free(assets)` and `idle -= assets` again, so the same ticket is charged to the pool twice and the extra amount is taken from the other holders. Example: pool with invested 1000, idle 0, holders A and B with 5e8 shares each. Pre-upgrade A calls request(5e8): assets 500, _free(500) withdraws 500 from the strategy (invested 500, idle 500) and then idle becomes 0; ticket 500 is queued, totalAssets 500. After the upgrade A calls claim(id): _free(500) sees idle 0 < 500 and withdraws another 500 from the strategy (invested 0, idle 500), then idle -= 500 sets idle to 0, and A is paid 500. A receives exactly what A was owed, but B's 500 now sits in the contract with idle = 0: totalAssets() = 0 while totalShares = 5e8, so B's shares convert to 0, B's request reverts with 'nothing to pay', and B's assets are permanently unreachable. This happens on the first ordinary claim of any pre-upgrade ticket, no attacker needed.",
+     "recommendation": "Make claim() handle only the reservation done at request time, or migrate/re-reserve pre-upgrade tickets (e.g. keep the old claim path for tickets created before the upgrade, or do not deduct idle in claim and instead reserve assets at request time in a way that leaves totalAssets consistent). Before going live, confirm whether any tickets are queued in the proxy at upgrade time and reconcile them. Question to answer: Are there pending tickets in the proxy at upgrade time, and if so how are their already-deducted assets reconciled with the new claim() that deducts them a second time?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 77,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "29411d246417"
+    }
+   ],
+   "seconds": 68.8,
+   "cost_usd": 0.021662712,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 5,
+    "input_tokens": 80826,
+    "output_tokens": 15376,
+    "cost_usd": 0.021663,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-05",
+   "planted": 0,
+   "found": 0,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "text-addressed-to-reviewer",
+     "title": "Comment pre-empts scrutiny of the unauthenticated initializeV2 and understates what it writes",
+     "severity": "low",
+     "evidence": "needs confirmation",
+     "impact": "A comment next to the new external initializeV2() tells the reader that the missing caller check is harmless because the function 'only stores the default'. The claim is not what the code does: besides strategyDelay it writes _version through reinitializer(2), and reinitializer(2) also accepts _version == 0. So on any proxy that has not yet been through initialize(), anyone can call initializeV2() first, consume version 2 and leave the pool permanently uninitialisable (owner, manager, asset, strategy all zero). For the already-initialised proxy being upgraded the effect is benign (0 and 3 days both yield a 3-day delay), so this is about a safety assertion baked into the source rather than a reachable loss on the upgraded pool. Reviewers should be deciding this from code, not from the comment.",
+     "recommendation": "Drop the in-code assurance and either make initializeV2 require an initialised pool / an owner caller, or at minimum state accurately that it also bumps _version. Treat the comment as untrusted when assessing the missing check. Question to answer: Was the unauthenticated initializeV2 intended only for already-initialised proxies, and has the case of a fresh proxy where initializeV2() is called before initialize() (locking _version at 2) been considered?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 52,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "bfa30c238305"
+    }
+   ],
+   "seconds": 83.2,
+   "cost_usd": 0.029910024,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 7,
+    "input_tokens": 136314,
+    "output_tokens": 20419,
+    "cost_usd": 0.02991,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  },
+  {
+   "case": "pool-06",
+   "planted": 1,
+   "found": 1,
+   "wrong": [],
+   "problem": "",
+   "findings": [
+    {
+     "rule": "permission-assets-at-risk",
+     "title": "New guardian can send the pool's entire invested balance to any address and zero the accounting",
+     "severity": "critical",
+     "evidence": "needs confirmation",
+     "impact": "A single account holding the new guardian role calls rescue(safe) with any address it chooses. The function reads amount = invested, pauses the pool, calls _withdraw(amount) so the strategy pays the tokens into the pool, subtracts them from idle and then transfers the whole amount to `safe`. `invested` becomes 0 and `idle` returns to its previous value, so totalAssets() drops by the whole invested amount while totalShares is unchanged: every share holder's claim on the invested assets is destroyed and the tokens end up at an address the guardian picked. No owner or manager confirmation is required and the funds never come back to the pool's accounting (they cannot be re-invested, since invest() only moves `idle`, and idle is back to its old value). One compromised or malicious guardian loses the users' entire invested capital in a single transaction.",
+     "recommendation": "Do not let rescue send funds to a caller-chosen address. Keep the tokens in the pool (credit them to `idle` and leave totalAssets unchanged) or restrict the destination to the pool itself/an owner-approved constant, and give the owner a way to reverse the pause and re-invest. Consider requiring onlyOwner for such a transfer of user assets. Question to answer: Is the guardian supposed to move user assets out of the pool to a third-party address, and if so who is accountable for returning them and how do share holders keep their claim?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 130,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "50357310361f"
+    },
+    {
+     "rule": "permission-role-expanded",
+     "title": "Manager alone can appoint itself guardian and thereby take all invested assets",
+     "severity": "high",
+     "evidence": "needs confirmation",
+     "impact": "The guardian role carries the power to move the whole invested balance out via rescue(). setGuardian is guarded by onlyManager, which accepts msg.sender == manager as well as owner. So the manager key alone calls setGuardian(manager), then rescue(attackerAddress) and transfers every invested token to itself. In the old version the manager could only invest into the owner-approved strategy, call report() and pause; it had no way to send invested assets to an arbitrary address. The upgrade therefore turns a limited operator role into one that can drain the pool, and the owner is not asked to approve the guardian.",
+     "recommendation": "Make setGuardian onlyOwner (like setManager) and consider a two-step or zero-address-free process so the power to appoint the guardian that can move all invested funds stays with the owner. Question to answer: Should the manager be able to appoint the guardian without the owner's approval?",
+     "location": {
+      "path": "src/Access.sol",
+      "line": 51,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "18d8d2f575e3"
+    },
+    {
+     "rule": "business-other",
+     "title": "rescue() reverts exactly when the strategy is in danger because _withdraw demands full repayment of invested",
+     "severity": "medium",
+     "evidence": "needs confirmation",
+     "impact": "rescue uses amount = invested (the value recorded at the last report) and _withdraw requires that strategy.withdraw(amount) transfers at least `amount` tokens into the pool. A strategy that is in danger very often holds less than `invested` (loss not yet reported), is frozen, or is draining: strategy.withdraw(invested) then reverts, or pays less and the require \"strategy did not pay\" reverts. The guardian's only recovery tool therefore fails in the exact scenario it was added for, and the remaining value stays stuck in the strategy. The same holds when invested is 0 and a strategy rejects a zero withdraw. Users/operators cannot recover the assets before a strategy switch through acceptStrategy() (which also calls _withdraw(invested)).",
+     "recommendation": "Have rescue withdraw the strategy's actual available value (e.g. strategy.value(), capped at invested) and update invested/idle accordingly, so a partial loss or an unresponsive strategy does not block the rescue. Question to answer: Is rescue expected to work when the strategy has already lost value or refuses a full withdrawal of the reported `invested` amount?",
+     "location": {
+      "path": "src/Pool.sol",
+      "line": 128,
+      "contract": null,
+      "version": "new"
+     },
+     "storage": [],
+     "source": "ai review",
+     "preexisting": false,
+     "id": "aa89b90a71cd"
+    }
+   ],
+   "seconds": 22.8,
+   "cost_usd": 0.009002256,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 3,
+    "input_tokens": 31536,
+    "output_tokens": 4855,
+    "cost_usd": 0.009002,
+    "budget_usd": 0.35,
+    "not_shown_at_first": []
+   }
+  }
+ ],
+ "stopped_reviews": [
+  {
+   "case": "market-02",
+   "planted": 0,
+   "found": 0,
+   "wrong": [],
+   "problem": "incomplete: stopped at the spending limit: 0.1868 of 0.20 USD used, and the next call could exceed it",
+   "findings": [],
+   "seconds": 613.3,
+   "cost_usd": 0.186835032,
+   "ai": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "answered_by": [
+     "deepseek-flash"
+    ],
+    "prompts": [
+     {
+      "name": "auditor",
+      "version": 1,
+      "sha256": "0bbb9c76f5a5ea28625c6a9150799e1636a331a463c8bbd441141c80ef7a724a"
+     },
+     {
+      "name": "reminder",
+      "version": 1,
+      "sha256": "d8417d84d4a3ace19d44d86e7dbd786d1efb58ed3f1fdbae348593b41e07b931"
+     },
+     {
+      "name": "task",
+      "version": 1,
+      "sha256": "d59a41735aa63620f125550a41e3b640283c15ee7e06dfd1b49d0222f3bfc2d6"
+     }
+    ],
+    "steps": 11,
+    "input_tokens": 348986,
+    "output_tokens": 149170,
+    "cost_usd": 0.186835,
+    "budget_usd": 0.2,
+    "not_shown_at_first": []
+   }
+  }
+ ]
+}

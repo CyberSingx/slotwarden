@@ -156,4 +156,12 @@ and depends only on modules listed above it.
   Foundry tests prove every planted problem: they pass in the old version and fail in the new one.
 - **Depends on:** 17.
 - **Main files:** `evals/hard/`, `evals/proofs/`, `tests/test_hard_cases.py`
-- **Status:** done, not run with a model yet
+- **Status:** done, run with two DeepSeek models
+
+## 19. Model comparison
+
+- **Purpose:** compare models on the same cases. The tables of a report are written from saved
+  results, and a test fails if they do not match.
+- **Depends on:** 17, 18.
+- **Main files:** `evals/report.py`, `evals/results/`, `docs/evaluation/`
+- **Status:** done for both sets with two DeepSeek models
