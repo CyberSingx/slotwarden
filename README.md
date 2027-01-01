@@ -76,26 +76,78 @@ that failed or was skipped always leads to "needs human confirmation".
 
 ```bash
 .venv/bin/pip install '.[ai]'
-export DEEPSEEK_API_KEY=your-key-here
-slotwarden audit ... --ai --ai-budget 1.50
+cp .env.example .env     # then put your key into .env
+slotwarden audit ... --ai --ai-notes upgrade-notes.md --ai-budget 1.50
 ```
 
 **`--ai` sends source code of the audited project to the provider, and it costs money.** Check that
-you may share the code. Without `--ai` no model is used, no key is needed, and nothing leaves your
-machine.
+you may share the code, and read the provider's terms for data. Without `--ai` no model is used, no
+key is needed, and nothing leaves your machine.
 
-One agent reads the changes between the two versions with tools that can only read, and reports what
-it finds. Every finding must cite a real line of code, which a program checks, and is always marked
-"needs confirmation". It can ask for a human, but it cannot block an upgrade or change the result of
-another check. **How well it detects problems in real projects has not been measured**, so an empty
-review does not mean that permissions and business logic are fine.
+An agent gets the changes between the two versions, reads more code with tools that can only read
+the two exported versions, and submits its findings. What it says is limited in several ways:
 
-- The key is read from the environment or from `.env` in the current folder, never from the audited
-  repository.
-- `--ai-budget` limits the cost of one audit, 2 USD by default. A call that could exceed it is not made.
-- `--ai-notes FILE` passes on what the developers say about the upgrade.
-- `--ai-provider` also takes `anthropic` (`ANTHROPIC_API_KEY`) and `openai` (`OPENAI_API_KEY`; set a
-  model and its prices in the file for `--config`). Only DeepSeek has been tried.
+- Every finding must cite a real file, line and text. A program checks this and sends wrong ones
+  back.
+- A finding always "needs confirmation". It can ask for a human, but it can never block an upgrade,
+  and it cannot remove or change the result of another check.
+- If the review fails or reaches a limit, all other results are still reported, the AI review is
+  marked as failed, and the verdict is at best "needs human confirmation".
+- Comments in the audited code are treated as untrusted. Text that tries to steer a reviewer is also
+  searched for without the model, and reported.
+
+**How well it detects problems in real projects has not been measured**, so do not rely on it. An
+empty AI review does not mean that permissions and business logic are fine.
+
+| Provider | `--ai-provider` | Key | Default model |
+| --- | --- | --- | --- |
+| DeepSeek (default) | `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-flash`; also `deepseek-v4-pro` |
+| Anthropic | `anthropic` | `ANTHROPIC_API_KEY` | `claude-opus-5-6`; also `claude-sonnet-5-6` |
+| OpenAI | `openai` | `OPENAI_API_KEY` | none; set `model` and `prices` |
+
+For an important upgrade, run a second review with `--ai-model deepseek-v4-pro` and compare the two.
+
+The key is read from the environment or from `.env` in the current folder, but never from a `.env`
+inside the audited repository. It does not appear in reports or messages, and the analysis tools do
+not get it.
+
+Before each call SlotWarden works out the most that the call can cost. If that does not fit into
+what is left of the budget (2 USD per audit by default), it stops. The prices are list prices from
+2026-12-30, at DeepSeek's peak rate. Set your own if they have changed:
+
+```toml
+# slotwarden audit --config audit.toml --ai
+repo = "../my-project"
+old_ref = "v1.0.0"
+new_ref = "main"
+contract = "src/Vault.sol:Vault"
+proxy_kind = "uups"
+
+[ai]                          # --ai is still needed to turn the review on
+provider = "deepseek"
+model = "deepseek-flash"
+effort = "high"               # low, high or max for DeepSeek
+budget_usd = 2.0
+max_steps = 30
+context_tokens = 40000        # code in the first message
+
+[ai.prices]                   # USD per million tokens
+input = 0.30
+cached_input = 0.006
+output = 1.20
+```
+
+### Measure it
+
+`evals/` holds 20 small upgrades: 14 with a planted problem and 6 clean ones.
+
+```bash
+python evals/run.py --check            # compile the cases, no model
+python evals/run.py --max-usd 30 --output result.json
+```
+
+The second command makes real, paid calls: every case three times, with at most 0.50 USD per review
+and never more than `--max-usd`. It prints the detection rate, the false positive rate and the cost.
 
 ## How it treats your code
 
@@ -114,10 +166,13 @@ and network access, and the memory limit is not enforced. Use it only for code y
   literal location constant.
 - Without `--ai`, business logic, economic risk and general access control are not checked. Only the
   permission to upgrade is.
+- The AI review reads code that the contract uses. Other contracts that call it, or that it calls
+  through an interface, are only looked at if the model decides to open them.
 - OpenZeppelin's `unsafe-allow` comments in the audited code silence upgrades-core, but not
   SlotWarden's own checks.
 - For an incompatible namespace, upgrades-core wants to download a compiler. That is not possible in
-  the sandbox, so its result then only asks for confirmation. SlotWarden's own check is not affected.
+  the sandbox, so its result then only asks for confirmation. SlotWarden's own check is not
+  affected.
 
 ## Develop
 

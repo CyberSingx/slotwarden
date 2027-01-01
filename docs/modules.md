@@ -88,3 +88,63 @@ and depends only on modules listed above it.
 - **Main files:** `tests/fixtures/`, `tests/test_end_to_end.py`, `README.md`,
   `.github/workflows/ci.yml`, `LICENSE`
 - **Status:** done
+
+## 11. Model access
+
+- **Purpose:** call DeepSeek, Anthropic or OpenAI through one interface, with retries, a time limit
+  and a spending limit that is checked before each call. DeepSeek and OpenAI share one wire format.
+  The key is read here and goes nowhere else.
+- **Depends on:** 1.
+- **Main files:** `src/slotwarden/ai/model.py`, `client.py`, `wire.py`, `pricing.py`, `keys.py`
+- **Status:** done, tried with DeepSeek only
+
+## 12. Prompt management
+
+- **Purpose:** one Markdown file per prompt with a version. A test fails if a text changes without a
+  new version. Reports contain version and hash.
+- **Depends on:** nothing.
+- **Main files:** `src/slotwarden/ai/prompts/`
+- **Status:** done
+
+## 13. Upgrade facts and context selection
+
+- **Purpose:** find changed definitions and external functions whose caller checks changed, and
+  choose the code for the first message within a token budget: changes first, then callers, callees
+  and state. What does not fit is named.
+- **Depends on:** 5, 8.
+- **Main files:** `src/slotwarden/facts.py`, `src/slotwarden/ai/context.py`
+- **Status:** done
+
+## 14. Agent tools
+
+- **Purpose:** let the model list, read and search source files and ask for definitions, external
+  functions and storage. Read-only, limited to the two exported versions and to source and text
+  files.
+- **Depends on:** 11, 13.
+- **Main files:** `src/slotwarden/ai/files.py`, `src/slotwarden/ai/tools.py`
+- **Status:** done
+
+## 15. Review agent
+
+- **Purpose:** one LangGraph agent for permissions and business logic. Checks every citation, never
+  accepts a finding as proven, stops at a step limit, and treats all audited text as untrusted.
+  LangSmith tracing is switched off, because it would send the code to a third party.
+- **Depends on:** 2, 11 to 14.
+- **Main files:** `src/slotwarden/ai/agent.py`, `review.py`, `task.py`
+- **Status:** done, detection quality in real projects not measured
+
+## 16. AI review in the command line and the report
+
+- **Purpose:** `--ai` and its options, the notice that code is sent away, and the report section
+  with model, prompts, tokens and cost. A failed review never hides the other results.
+- **Depends on:** 9, 15.
+- **Main files:** `src/slotwarden/ai/run.py`, `src/slotwarden/cli.py`, `src/slotwarden/report.py`
+- **Status:** done
+
+## 17. Evaluation
+
+- **Purpose:** audit known upgrades several times and compare the findings with expected answers
+  that the model cannot read. Needs an explicit spending limit.
+- **Depends on:** 16.
+- **Main files:** `evals/`
+- **Status:** done
