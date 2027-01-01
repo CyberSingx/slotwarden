@@ -91,17 +91,30 @@ class SourceTree:
                         queue.append(target)
         return list(result.values())
 
-    def line(self, node: Node) -> int | None:
-        path = self._path.get(node.get("id", -1))
-        if path is None:
-            return None
+    def file(self, path: str) -> bytes:
+        """Content of a source file, or nothing if it is missing or outside the project."""
         if path not in self._text:
             file = (self.root / path).resolve()
             inside = file.is_relative_to(self.root.resolve()) and file.is_file()
             self._text[path] = file.read_bytes() if inside else b""
-        text = self._text[path]
-        start = int(str(node["src"]).partition(":")[0])
+        return self._text[path]
+
+    def _content(self, node: Node) -> tuple[bytes, int, int]:
+        """The file a node is in, with the start and the end of the node."""
+        path = self._path.get(node.get("id", -1))
+        if path is None:
+            return b"", 0, 0
+        start, length = (int(part) for part in str(node["src"]).split(":")[:2])
+        return self.file(path), start, start + length
+
+    def line(self, node: Node) -> int | None:
+        text, start, _ = self._content(node)
         return text.count(b"\n", 0, start) + 1 if start < len(text) else None
+
+    def text(self, node: Node) -> str:
+        """Source code of a node, without the documentation in front of it."""
+        text, start, end = self._content(node)
+        return text[start:end].decode("utf-8", "replace")
 
     def location(self, node: Node) -> Location:
         owner = self.owner(node.get("id")) or node

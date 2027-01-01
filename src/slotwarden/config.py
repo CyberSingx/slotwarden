@@ -102,6 +102,8 @@ class Ai(_Model):
     """For one call, including the time the model spends thinking."""
     budget_usd: float = Field(default=2.0, gt=0, le=1000)
     """Hard limit for one audit."""
+    context_tokens: int = Field(default=40_000, ge=1000, le=500_000)
+    """How much code the first message may hold. The model can read the rest with its tools."""
     prices: Prices | None = None
     """Needed for a model whose prices SlotWarden does not know."""
 
