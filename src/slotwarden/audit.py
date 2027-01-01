@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from slotwarden import __version__
 from slotwarden.adapters.common import AdapterResult, skipped
@@ -16,12 +17,23 @@ from slotwarden.config import AuditConfig
 from slotwarden.errors import BuildError
 from slotwarden.foundry import Build, build_project
 from slotwarden.loader import SourceVersion, Workspace, load_versions
-from slotwarden.models import CheckResult, CheckStatus, Finding, Report, VersionInfo, sort_findings
+from slotwarden.models import (
+    AiRun,
+    CheckResult,
+    CheckStatus,
+    Finding,
+    Report,
+    VersionInfo,
+    sort_findings,
+)
 from slotwarden.sandbox import DockerRunner, LocalRunner, Runner
 from slotwarden.sandbox.image import default_image, require_image
 from slotwarden.soltree import SourceTree
 from slotwarden.storage.compare import check_namespaces, compare_layouts, compare_with_proxy
 from slotwarden.storage.layout import Layout, read_layout
+
+if TYPE_CHECKING:
+    from slotwarden.ai.run import Material, Reviewer
 
 Progress = Callable[[str], None]
 RunnerFactory = Callable[[Path], Runner]
@@ -46,6 +58,9 @@ class _Audit:
         self.runner = runner
         self.checks: list[CheckResult] = []
         self.findings: list[Finding] = []
+        self.ai: AiRun | None = None
+        self._views: tuple[ContractView, ContractView] | None = None
+        self._layouts: tuple[Layout, Layout] | None = None
 
     def _tree(self, build: Build, contract: str, version: str) -> SourceTree:
         return SourceTree(build.unit_of(contract), build.root, version)
@@ -58,6 +73,7 @@ class _Audit:
         new_layout = read_layout(new_tree, config.target_contract)
         before = ContractView(old_tree, config.contract)
         after = ContractView(new_tree, config.target_contract)
+        self._views, self._layouts = (before, after), (old_layout, new_layout)
         for name, view in (("old", before), ("new", after)):
             if view.node.get("abstract") or view.node.get("contractKind") != "contract":
                 raise BuildError(
@@ -127,6 +143,29 @@ class _Audit:
             self.checks.append(result.check)
             self.findings += result.findings
 
+    def ai_review(self, reviewer: Reviewer, progress: Progress) -> None:
+        # Imported here, because the packages it needs are optional.
+        from slotwarden.ai.run import run_review
+
+        progress("running the AI review")
+        outcome = run_review(self.config, reviewer, self._material())
+        self.checks.append(outcome.check)
+        self.findings += outcome.findings
+        self.ai = outcome.run
+
+    def _material(self) -> Material:
+        from slotwarden.ai.run import Material
+
+        if self._views is None or self._layouts is None:
+            raise RuntimeError("the static checks have to run first")
+        return Material(
+            self.workspace,
+            *self._views,
+            self._layouts,
+            tuple(self.checks),
+            sort_findings(self.findings),
+        )
+
     def _slither_proxy(self) -> str | None:
         """Slither looks for the proxy in the old version only."""
         proxy = self.config.proxy_contract
@@ -141,7 +180,10 @@ def _info(version: SourceVersion, contract: str) -> VersionInfo:
 
 
 def run_audit(
-    config: AuditConfig, factory: RunnerFactory, progress: Progress = lambda _: None
+    config: AuditConfig,
+    factory: RunnerFactory,
+    progress: Progress = lambda _: None,
+    reviewer: Reviewer | None = None,
 ) -> Report:
     progress("exporting both versions")
     with load_versions(config.repo, config.old_ref, config.new_ref, config.deps_dirs) as space:
@@ -159,6 +201,8 @@ def run_audit(
         progress("comparing storage and checking the code")
         audit.static_checks(old, new)
         audit.external_checks(progress)
+        if reviewer is not None:
+            audit.ai_review(reviewer, progress)
         warnings = [
             *(f"old: {w}" for w in (*space.old.warnings, *_own_warnings(old))),
             *(f"new: {w}" for w in (*space.new.warnings, *new.warnings)),
@@ -174,6 +218,7 @@ def run_audit(
             checks=tuple(audit.checks),
             findings=sort_findings(audit.findings),
             warnings=tuple(warnings),
+            ai=audit.ai,
         )
 
 

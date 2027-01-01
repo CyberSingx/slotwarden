@@ -6,16 +6,20 @@ import argparse
 import sys
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from slotwarden import __version__
 from slotwarden.audit import run_audit, runner_factory
-from slotwarden.config import AuditConfig, ProxyKind, load_config
-from slotwarden.errors import SlotWardenError
+from slotwarden.config import AuditConfig, Provider, ProxyKind, load_config
+from slotwarden.errors import ConfigError, SlotWardenError
 from slotwarden.report import EXIT_CODES, to_json, to_markdown
 from slotwarden.sandbox.image import build_image
 
+if TYPE_CHECKING:
+    from slotwarden.ai.run import Reviewer
+
 EXIT_ERROR = 1
+MAX_NOTES_BYTES = 20_000
 
 
 def _add_audit_options(parser: argparse.ArgumentParser) -> None:
@@ -45,6 +49,11 @@ def _add_audit_options(parser: argparse.ArgumentParser) -> None:
         "--no-openzeppelin", dest="tools.openzeppelin", action="store_false", default=None
     )
     parser.add_argument("--no-slither", dest="tools.slither", action="store_false", default=None)
+    parser.add_argument("--ai-provider", dest="ai.provider", choices=[p.value for p in Provider])
+    parser.add_argument("--ai-model", dest="ai.model", metavar="NAME")
+    parser.add_argument(
+        "--ai-budget", dest="ai.budget_usd", type=float, metavar="USD", help="default: 2"
+    )
 
 
 def _config_from(args: argparse.Namespace) -> AuditConfig:
@@ -70,11 +79,37 @@ def _progress(message: str) -> None:
     print(f"slotwarden: {message}", file=sys.stderr)
 
 
+def _reviewer(args: argparse.Namespace, config: AuditConfig) -> Reviewer | None:
+    if not args.use_ai:
+        if args.ai_notes is not None:
+            raise ConfigError("--ai-notes only works together with --ai")
+        return None
+    notes = ""
+    if args.ai_notes is not None:
+        try:
+            content = args.ai_notes.read_bytes()
+            notes = content.decode("utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise ConfigError(f"cannot read the notes: {exc}") from exc
+        if len(content) > MAX_NOTES_BYTES:
+            raise ConfigError(f"the notes are longer than {MAX_NOTES_BYTES} bytes")
+    try:
+        from slotwarden.ai.run import create_reviewer
+    except ModuleNotFoundError as exc:
+        raise ConfigError(
+            f"the AI review needs the package {exc.name}; run pip install 'slotwarden[ai]'"
+        ) from exc
+    reviewer = create_reviewer(config, notes)
+    _progress(reviewer.notice)
+    return reviewer
+
+
 def _audit(args: argparse.Namespace) -> int:
     config = _config_from(args)
     if args.unsafe_local:
         _progress("warning: running tools on untrusted code without a sandbox")
-    report = run_audit(config, runner_factory(config, args.unsafe_local), _progress)
+    reviewer = _reviewer(args, config)
+    report = run_audit(config, runner_factory(config, args.unsafe_local), _progress, reviewer)
     text = to_json(report) if args.format == "json" else to_markdown(report)
     if args.output is None:
         sys.stdout.write(text)
@@ -117,6 +152,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--unsafe-local",
         action="store_true",
         help="run forge, node and slither on this machine without a sandbox",
+    )
+    audit.add_argument(
+        "--ai",
+        dest="use_ai",
+        action="store_true",
+        help="also let a language model review permissions and business logic; "
+        "this sends source code to the provider and costs money",
+    )
+    audit.add_argument(
+        "--ai-notes",
+        type=Path,
+        metavar="FILE",
+        help="what the developers say about the upgrade, for the AI review",
     )
     audit.set_defaults(handler=_audit)
 

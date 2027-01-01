@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from slotwarden.models import CheckStatus, Finding, Location, Report, Severity, Verdict
+from slotwarden.models import AiRun, CheckStatus, Finding, Location, Report, Severity, Verdict
 
 EXIT_CODES = {
     Verdict.NO_BLOCKING_ISSUE: 0,
@@ -67,6 +67,28 @@ def _finding(number: int, finding: Finding) -> list[str]:
     return [*lines, ""]
 
 
+def _ai(run: AiRun) -> list[str]:
+    prompts = ", ".join(f"{p.name} v{p.version} ({p.sha256[:12]})" for p in run.prompts)
+    lines = [
+        "## AI review",
+        "",
+        "Findings with the source `ai review` are claims of a language model. They always need "
+        "confirmation and never block an upgrade on their own. How many problems it finds in real "
+        "projects, and how often it is wrong there, has not been measured.",
+        "",
+        f"- **Model:** {_code(run.model)} from {_text(run.provider)}, "
+        f"answered by {', '.join(map(_code, run.answered_by)) or 'nobody'}",
+        f"- **Prompts:** {_text(prompts)}",
+        f"- **Effort:** {run.steps} steps, {run.input_tokens} input and {run.output_tokens} "
+        "output tokens",
+        f"- **Cost:** at most {run.cost_usd:.4f} USD of {run.budget_usd:.2f} USD allowed",
+    ]
+    if run.not_shown_at_first:
+        names = ", ".join(map(_code, run.not_shown_at_first))
+        lines.append(f"- **Too long for the first message, read only on request:** {names}")
+    return [*lines, ""]
+
+
 def to_markdown(report: Report) -> str:
     lines = [
         "# SlotWarden report",
@@ -104,10 +126,13 @@ def to_markdown(report: Report) -> str:
         lines += ["## Notes", ""]
         for number, finding in enumerate(notes, len(main) + 1):
             lines += _finding(number, finding)
+    if report.ai:
+        lines += _ai(report.ai)
     if report.warnings:
         lines += ["## Warnings", "", *(f"- {_text(w)}" for w in report.warnings), ""]
     return "\n".join(lines)
 
 
 def to_json(report: Report) -> str:
-    return report.model_dump_json(indent=2) + "\n"
+    unused = {"ai"} if report.ai is None else None
+    return report.model_dump_json(indent=2, exclude=unused) + "\n"

@@ -138,6 +138,30 @@ class VersionInfo(_Model):
     contract: str
 
 
+class PromptInfo(_Model):
+    name: str
+    version: int
+    sha256: str
+
+
+class AiRun(_Model):
+    """How the AI review was made. Two reviews are only comparable if this is the same."""
+
+    provider: str
+    model: str
+    answered_by: tuple[str, ...]
+    """Model names in the provider's answers."""
+    prompts: tuple[PromptInfo, ...]
+    steps: int
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    """Upper estimate from the list prices."""
+    budget_usd: float
+    not_shown_at_first: tuple[str, ...]
+    """Related code that the model only saw if it asked for it."""
+
+
 class Report(_Model):
     tool_version: str
     old: VersionInfo
@@ -147,6 +171,7 @@ class Report(_Model):
     checks: tuple[CheckResult, ...]
     findings: tuple[Finding, ...] = ()
     warnings: tuple[str, ...] = ()
+    ai: AiRun | None = None
 
     @computed_field  # type: ignore[prop-decorator]
     @property
